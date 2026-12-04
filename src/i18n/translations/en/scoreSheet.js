@@ -113,4 +113,12 @@ export default {
   chipCountRequired: 'Enter the starting chips per player.',
   chipTooLarge: 'The amount is too large to save. A player\'s profit can\'t exceed 2.1 billion.',
   chipAllWinners: 'Not everyone can win. Leave at least one player unselected.',
+  feedbackButtonLabel: 'Send feedback on this score sheet',
+  feedbackTitle: 'Score Sheet Feedback',
+  feedbackContextBefore: 'Sent as feedback on the ',
+  feedbackContextAfter: ' score sheet',
+  feedbackPlaceholder: 'Tell us about missing categories, wrong totals, or anything awkward',
+  feedbackNoMailApp: "Mail app won't open?",
+  feedbackCopyEmail: 'Copy address',
+  feedbackEmailCopied: 'Email address copied',
 };

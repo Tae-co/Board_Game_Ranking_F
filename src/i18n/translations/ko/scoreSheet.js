@@ -113,4 +113,12 @@ export default {
   chipCountRequired: '1인 시작 칩을 입력해주세요.',
   chipTooLarge: '금액이 너무 커서 저장할 수 없어요. 한 사람의 손익은 21억을 넘을 수 없어요.',
   chipAllWinners: '모두 우승자로 고를 수 없어요. 진 사람을 한 명 이상 남겨주세요.',
+  feedbackButtonLabel: '이 점수판 의견 보내기',
+  feedbackTitle: '점수판 의견 보내기',
+  feedbackContextBefore: '',
+  feedbackContextAfter: ' 점수판에 대한 의견으로 보내져요',
+  feedbackPlaceholder: '빠진 점수 항목, 틀린 계산, 불편한 점을 알려주세요',
+  feedbackNoMailApp: '메일 앱이 안 열리면',
+  feedbackCopyEmail: '주소 복사',
+  feedbackEmailCopied: '메일 주소를 복사했어요',
 };
