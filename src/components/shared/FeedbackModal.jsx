@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, Bug, MessageSquare, Dices } from 'lucide-react';
 import { V } from '../../utils/cssUtils';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -16,6 +16,7 @@ const FeedbackModal = ({ onClose, context = null, onSent }) => {
   const [type, setType] = useState('feedback');
   const [message, setMessage] = useState('');
   const [toast, setToast] = useState(null);
+  const sentRef = useRef(false);
 
   useEffect(() => {
     if (!toast) return;
@@ -42,8 +43,13 @@ const FeedbackModal = ({ onClose, context = null, onSent }) => {
     if (!message.trim()) return;
     const { subject, body } = buildMail();
     window.open(`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
-    onSent?.(type);
-    onClose();
+    // 메일 앱이 안 열렸을 수 있어 점수판에선 창을 닫지 않는다 — 적은 글과 「주소 복사」를 남긴다.
+    // SENT는 창을 한 번 열 때 한 번만 (여러 번 눌러도 전송 수가 부풀지 않게).
+    if (!sentRef.current) {
+      sentRef.current = true;
+      onSent?.(type);
+    }
+    if (!context) onClose();
   };
 
   // 메일 앱이 없는 폰 대비. 앱은 메일 앱이 열렸는지 알 수 없어서 늘 보여 준다.
