@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { RankRowSkeleton } from '../components/Skeleton';
 import { useLanguage } from '../i18n/LanguageContext';
 import { V } from '../utils/cssUtils';
@@ -37,6 +38,9 @@ import CoachNote from '../components/practice/CoachNote';
 import { practiceRing } from '../components/practice/practiceRing';
 import { EXAMPLE_FRIEND_IDS } from '../practice/practiceState';
 import { useRoomPractice } from '../practice/useRoomPractice';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { useRefetchOnResume } from '../hooks/useRefetchOnResume';
+import PullRefreshIndicator from '../components/invite/PullRefreshIndicator';
 
 const PAGE_SIZE = 7;
 
@@ -200,6 +204,22 @@ const Invite = () => {
     roomId, gameInfo, roomInfo, isChip, myRank, myRankPosition, myWinRate, matchResult, t,
   });
 
+  // 다른 사람이 기록한 경기는 이 폰의 캐시(staleTime 1~10분)에 안 잡힌다.
+  // 이 게임방의 쿼리(랭킹·경기기록·시즌·멤버)를 당기기나 앱 복귀 때 다시 받는다.
+  const queryClient = useQueryClient();
+  const isRoomQuery = useCallback(q => q.queryKey.includes(roomId), [roomId]);
+  const handlePullRefresh = useCallback(() => {
+    logEvent(EVENTS.ROOM_PULL_REFRESHED, { roomId: Number(roomId), props: { tab: activeTab } });
+    return queryClient.refetchQueries({ predicate: isRoomQuery, type: 'active' }, { throwOnError: true });
+  }, [queryClient, isRoomQuery, roomId, activeTab]);
+  useRefetchOnResume(() => queryClient.invalidateQueries({ predicate: isRoomQuery }));
+
+  const anyModalOpen = room.showSettings || showLeaveConfirm || showSeasonEdit || showRatingInfo || !!room.ratingEditModal;
+  const { pull, dragging, refreshing, failed: refreshFailed } = usePullToRefresh({
+    onRefresh: handlePullRefresh,
+    enabled: !anyModalOpen,
+  });
+
   return (
     <div style={{ minHeight: '100vh', backgroundColor: V('--th-bg'), paddingBottom: activeTab === 'group'
       ? 'calc(100px + env(safe-area-inset-bottom))'
@@ -213,7 +233,14 @@ const Invite = () => {
 
       <PracticeBand t={t} />
 
-      <div style={{ maxWidth: 390, margin: '0 auto', padding: '20px 20px 20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ position: 'relative' }}>
+      <PullRefreshIndicator pull={pull} refreshing={refreshing} failed={refreshFailed} failText={t('invite', 'refreshFailed')} />
+      <div style={{
+        maxWidth: 390, margin: '0 auto', padding: '20px 20px 20px', display: 'flex', flexDirection: 'column', gap: '20px',
+        // 0일 때 transform을 아예 빼야 안쪽 position:fixed 요소의 기준이 바뀌지 않는다
+        transform: pull > 0 ? `translateY(${pull}px)` : 'none',
+        transition: dragging ? 'none' : 'transform .2s',
+      }}>
 
         {practice.at('viewSeason') && (
           <CoachNote title={t('practice', 'seasonTitle')} desc={t('practice', 'seasonDesc')} arrow="up" arrowLeft={14} />
@@ -367,6 +394,7 @@ const Invite = () => {
             </>
           )}
         </div>
+      </div>
       </div>
 
       {/* Sticky Start Game Button — 플레이어를 고르는 그룹 랭킹 탭에서만 쓴다.

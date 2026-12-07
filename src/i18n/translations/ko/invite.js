@@ -53,4 +53,5 @@ export default {
   shareMatchTitle: '🎮 {game} 한판 결과!',
   shareMatchText: '{lines}\n\nYadaRank에서 보드게임 랭킹을 기록 중이에요 👉 yadarank.com',
   shareMyRankTextChip: '{rank}위 · 손익 {rating} · {wins}승 {losses}패\n\nYadaRank에서 보드게임 랭킹 관리 중 👉 yadarank.com',
+  refreshFailed: '불러오지 못했어요. 다시 당겨 주세요',
 };
