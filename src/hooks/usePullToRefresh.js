@@ -4,11 +4,13 @@ export const PULL_THRESHOLD = 64;   // 놓았을 때 이만큼 당겼으면 새�
 const PULL_HOLD = 56;               // 불러오는 동안 목록이 머무는 위치
 const PULL_MAX = 96;
 const ERROR_TOAST_MS = 2000;
+const MIN_SPIN_MS = 600;            // 응답이 빨라도 스피너는 이만큼 보여 준다 — 안 보이면 새로고침이 안 된 것처럼 보인다
 
 /**
  * 창(window) 스크롤 맨 위에서 아래로 당기면 onRefresh를 부른다.
  * 맨 위에서 당길 때 touchmove를 막아 iOS 웹뷰가 화면 전체를 튕기지 않게 한다.
  * onRefresh가 reject하면 failed가 2초 동안 true가 된다.
+ * 성공하면 스피너는 최소 0.6초 보인다. 실패하면 바로 걷고 오류 토스트를 띄운다.
  */
 export const usePullToRefresh = ({ onRefresh, enabled = true }) => {
   const [pull, setPull] = useState(0);
@@ -27,6 +29,7 @@ export const usePullToRefresh = ({ onRefresh, enabled = true }) => {
     let startY = null;
     let distance = 0;
     let failTimer = null;
+    let spinTimer = null;
 
     const reset = () => { startX = null; startY = null; distance = 0; };
 
@@ -69,18 +72,25 @@ export const usePullToRefresh = ({ onRefresh, enabled = true }) => {
       refreshingRef.current = true;
       setRefreshing(true);
       setPull(PULL_HOLD);
+      const startedAt = Date.now();
       Promise.resolve()
         .then(() => onRefreshRef.current())
-        .catch(() => {
-          setFailed(true);
-          clearTimeout(failTimer);
-          failTimer = setTimeout(() => setFailed(false), ERROR_TOAST_MS);
-        })
-        .finally(() => {
-          refreshingRef.current = false;
-          setRefreshing(false);
-          setPull(0);
-        });
+        .then(
+          () => { spinTimer = setTimeout(finish, Math.max(0, MIN_SPIN_MS - (Date.now() - startedAt))); },
+          () => {
+            setFailed(true);
+            clearTimeout(failTimer);
+            failTimer = setTimeout(() => setFailed(false), ERROR_TOAST_MS);
+            finish();
+          },
+        );
+    };
+
+    const finish = () => {
+      spinTimer = null;
+      refreshingRef.current = false;
+      setRefreshing(false);
+      setPull(0);
     };
 
     // 시스템이 제스처를 끊은 건 놓은 게 아니다 — 새로고침 없이 되돌린다
@@ -96,6 +106,7 @@ export const usePullToRefresh = ({ onRefresh, enabled = true }) => {
       window.removeEventListener('touchend', onEnd);
       window.removeEventListener('touchcancel', onCancel);
       clearTimeout(failTimer);
+      if (spinTimer) { clearTimeout(spinTimer); finish(); }
       setPull(0);
       setDragging(false);
     };
