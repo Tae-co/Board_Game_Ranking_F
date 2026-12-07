@@ -121,4 +121,7 @@ export default {
   feedbackNoMailApp: '메일 앱이 안 열리면',
   feedbackCopyEmail: '주소 복사',
   feedbackEmailCopied: '메일 주소를 복사했어요',
+  feedbackNoMailTitle: '메일 앱이 없어요',
+  feedbackNoMailDesc: '주소를 복사해서 쓰시는 메일로 보내 주세요. 적은 글은 창에 그대로 있어요.',
+  feedbackNoMailClose: '닫기',
 };

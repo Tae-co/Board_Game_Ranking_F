@@ -121,4 +121,7 @@ export default {
   feedbackNoMailApp: "Mail app won't open?",
   feedbackCopyEmail: 'Copy address',
   feedbackEmailCopied: 'Email address copied',
+  feedbackNoMailTitle: 'No mail app found',
+  feedbackNoMailDesc: "Copy the address and send it from any email you use. Your message is still here.",
+  feedbackNoMailClose: 'Close',
 };

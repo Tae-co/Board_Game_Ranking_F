@@ -5,9 +5,10 @@ import { useTheme } from '../../theme/ThemeContext';
 /**
  * 가운데 확인 팝업 틀: 어두운 배경 + 카드(제목, 본문, 취소·확인 두 버튼).
  * 나가기 확인(LeaveConfirmModal)과 연습 종료 확인(PracticeExitModal)이 같이 쓴다. 본문은 children.
+ * zIndex: 의견 창(201)처럼 더 높은 창 위에 띄울 때만 바꾼다.
  * busy인 동안은 배경·버튼을 눌러도 닫히지 않는다.
  */
-const ConfirmDialog = ({ title, children, cancelText, confirmText, confirmColor, busy = false, onClose, onConfirm }) => {
+const ConfirmDialog = ({ title, children, cancelText, confirmText, confirmColor, busy = false, zIndex = 200, onClose, onConfirm }) => {
   const { themeKey } = useTheme();
   const dark = themeKey === 'ledger';
   const titleId = useId();
@@ -22,7 +23,7 @@ const ConfirmDialog = ({ title, children, cancelText, confirmText, confirmColor,
       onClick={busy ? undefined : onClose}
       style={{
         // 방 설정 오버레이(zIndex 100) 위에도 떠야 한다
-        position: 'fixed', inset: 0, zIndex: 200,
+        position: 'fixed', inset: 0, zIndex,
         backgroundColor: dark ? 'rgba(0,0,0,0.6)' : 'rgba(17,24,39,0.5)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px',
       }}

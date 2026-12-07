@@ -1,22 +1,42 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Bug, MessageSquare, Dices } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { Keyboard } from '@capacitor/keyboard';
+import { AppLauncher } from '@capacitor/app-launcher';
 import { V } from '../../utils/cssUtils';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getAppVersion } from '../../api/services/events';
+import ConfirmDialog, { ConfirmDesc } from './ConfirmDialog';
 
 const FEEDBACK_EMAIL = 'taecodev66@gmail.com';
+const IS_NATIVE = Capacitor.isNativePlatform();
+// iOS는 Keyboard resize "body"라 fixed 창이 키보드에 가린다. Android는 기기 확인 전이라 건드리지 않는다.
+const LIFT_FOR_KEYBOARD = Capacitor.getPlatform() === 'ios';
 
 /**
  * context가 없으면 프로필의 일반 피드백, 있으면 점수판 피드백이다.
  * context: { gameName, boardGameId } — 메일 제목·본문에 붙여 어느 점수판 얘기인지 알게 한다.
  * onSent(type): 메일 앱을 열었을 때 (실제 발송 여부는 앱이 모른다)
+ * 앱에서는 열기 전에 mailto를 열 수 있는지 보고, 메일 앱이 없으면 팝업으로 「주소 복사」를 안내한다 (onSent 없음).
  */
 const FeedbackModal = ({ onClose, context = null, onSent }) => {
   const { t } = useLanguage();
   const [type, setType] = useState('feedback');
   const [message, setMessage] = useState('');
   const [toast, setToast] = useState(null);
+  const [noMailApp, setNoMailApp] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const sentRef = useRef(false);
+
+  // 키보드가 올라오면 창을 키보드 높이만큼 올린다
+  useEffect(() => {
+    if (!LIFT_FOR_KEYBOARD) return;
+    const handles = [
+      Keyboard.addListener('keyboardWillShow', (info) => setKeyboardHeight(info.keyboardHeight)),
+      Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0)),
+    ];
+    return () => handles.forEach((h) => h.then((l) => l.remove()));
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -39,8 +59,23 @@ const FeedbackModal = ({ onClose, context = null, onSent }) => {
     };
   };
 
-  const handleSubmit = () => {
+  const canOpenMail = async () => {
+    if (!IS_NATIVE) return true; // 웹은 알 수 없어 창 아래 「주소 복사」를 늘 둔다
+    try {
+      const { value } = await AppLauncher.canOpenUrl({ url: 'mailto:' });
+      return value;
+    } catch {
+      return true;
+    }
+  };
+
+  const handleSubmit = async () => {
     if (!message.trim()) return;
+    if (!(await canOpenMail())) {
+      document.activeElement?.blur(); // 키보드를 내리고 팝업을 띄운다
+      setNoMailApp(true);
+      return;
+    }
     const { subject, body } = buildMail();
     window.open(`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
     // 메일 앱이 안 열렸을 수 있어 점수판에선 창을 닫지 않는다 — 적은 글과 「주소 복사」를 남긴다.
@@ -52,9 +87,10 @@ const FeedbackModal = ({ onClose, context = null, onSent }) => {
     if (!context) onClose();
   };
 
-  // 메일 앱이 없는 폰 대비. 앱은 메일 앱이 열렸는지 알 수 없어서 늘 보여 준다.
+  // 메일 앱이 없을 때: 웹은 창 아래 줄, 앱은 팝업에서 부른다.
   // 클립보드가 막힌 환경(비보안 컨텍스트)이면 주소를 토스트로 보여 줘 직접 적을 수 있게 한다.
   const handleCopyEmail = async () => {
+    setNoMailApp(false);
     try {
       await navigator.clipboard.writeText(FEEDBACK_EMAIL);
       setToast(t('scoreSheet', 'feedbackEmailCopied'));
@@ -63,6 +99,9 @@ const FeedbackModal = ({ onClose, context = null, onSent }) => {
     }
   };
 
+  // SE처럼 키보드 위 공간이 좁으면 입력칸을 줄인다 (667−260−20−12 = 375)
+  const smallSpace = keyboardHeight > 0 && window.innerHeight - keyboardHeight < 460;
+
   return (
     <>
       <div
@@ -70,12 +109,18 @@ const FeedbackModal = ({ onClose, context = null, onSent }) => {
         style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', zIndex: 200 }}
       />
       <div style={{
-        position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
-        width: '100%', maxWidth: 390, zIndex: 201,
+        position: 'fixed', bottom: keyboardHeight, left: '50%', transform: 'translateX(-50%)',
+        width: '100%', maxWidth: 390, zIndex: 201, boxSizing: 'border-box',
         backgroundColor: V('--th-card'),
         borderRadius: '24px 24px 0 0',
-        padding: '24px 20px 36px',
+        padding: `24px 20px ${keyboardHeight ? 16 : 36}px`,
         boxShadow: '0 -4px 32px rgba(0,0,0,0.18)',
+        transition: 'bottom 0.25s, padding-bottom 0.25s',
+        // 작은 폰: 키보드 위 남는 높이를 넘으면 창 안에서 스크롤
+        ...(keyboardHeight && {
+          maxHeight: `calc(${window.innerHeight - keyboardHeight - 12}px - env(safe-area-inset-top))`,
+          overflowY: 'auto',
+        }),
       }}>
         {toast && (
           <div style={{
@@ -148,7 +193,7 @@ const FeedbackModal = ({ onClose, context = null, onSent }) => {
           autoFocus
           maxLength={1000}
           style={{
-            width: '100%', minHeight: 120, padding: '12px 14px', borderRadius: 14,
+            width: '100%', minHeight: smallSpace ? 80 : 120, padding: '12px 14px', borderRadius: 14,
             fontSize: 14, lineHeight: 1.6, resize: 'none', outline: 'none',
             backgroundColor: V('--th-bg'), color: V('--th-text'),
             border: `1.5px solid var(--th-border)`, boxSizing: 'border-box',
@@ -174,7 +219,7 @@ const FeedbackModal = ({ onClose, context = null, onSent }) => {
           {t('profile', 'feedbackSubmit')}
         </button>
 
-        {context && (
+        {context && !IS_NATIVE && (
           <p style={{ margin: '12px 0 0', textAlign: 'center', fontSize: 12, color: V('--th-text-sub') }}>
             {t('scoreSheet', 'feedbackNoMailApp')}{' '}
             <button
@@ -190,6 +235,28 @@ const FeedbackModal = ({ onClose, context = null, onSent }) => {
           </p>
         )}
       </div>
+
+      {noMailApp && (
+        <ConfirmDialog
+          zIndex={210}
+          title={t('scoreSheet', 'feedbackNoMailTitle')}
+          cancelText={t('scoreSheet', 'feedbackNoMailClose')}
+          confirmText={t('scoreSheet', 'feedbackCopyEmail')}
+          confirmColor={V('--th-primary')}
+          onClose={() => setNoMailApp(false)}
+          onConfirm={handleCopyEmail}
+        >
+          <ConfirmDesc>{t('scoreSheet', 'feedbackNoMailDesc')}</ConfirmDesc>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', borderRadius: 12,
+            backgroundColor: V('--th-bg'), border: `1px solid ${V('--th-border')}`,
+            fontSize: 14, fontWeight: 600, color: V('--th-text'), wordBreak: 'break-all',
+          }}>
+            <MessageSquare size={16} style={{ flexShrink: 0, color: V('--th-text-sub') }} />
+            <span>{FEEDBACK_EMAIL}</span>
+          </div>
+        </ConfirmDialog>
+      )}
     </>
   );
 };
