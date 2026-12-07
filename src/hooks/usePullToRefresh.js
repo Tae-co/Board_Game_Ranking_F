@@ -106,6 +106,7 @@ export const usePullToRefresh = ({ onRefresh, enabled = true }) => {
       window.removeEventListener('touchend', onEnd);
       window.removeEventListener('touchcancel', onCancel);
       clearTimeout(failTimer);
+      setFailed(false);   // 타이머를 지웠으니 토스트도 같이 걷는다 — 안 그러면 다음 실패까지 남는다
       if (spinTimer) { clearTimeout(spinTimer); finish(); }
       setPull(0);
       setDragging(false);
