@@ -30,8 +30,16 @@ export const usePullToRefresh = ({ onRefresh, enabled = true }) => {
 
     const reset = () => { startX = null; startY = null; distance = 0; };
 
+    // 손가락 아래 세로 스크롤 영역이 맨 위가 아니면 그 영역 스크롤이 먼저다
+    const innerScrolled = (el) => {
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        if (n.scrollTop > 0 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return true;
+      }
+      return false;
+    };
+
     const onStart = (e) => {
-      if (refreshingRef.current || window.scrollY > 0 || e.touches.length !== 1) { reset(); return; }
+      if (refreshingRef.current || window.scrollY > 0 || e.touches.length !== 1 || innerScrolled(e.target)) { reset(); return; }
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
     };
@@ -75,15 +83,18 @@ export const usePullToRefresh = ({ onRefresh, enabled = true }) => {
         });
     };
 
+    // 시스템이 제스처를 끊은 건 놓은 게 아니다 — 새로고침 없이 되돌린다
+    const onCancel = () => { reset(); setPull(0); setDragging(false); };
+
     window.addEventListener('touchstart', onStart, { passive: true });
     window.addEventListener('touchmove', onMove, { passive: false });
     window.addEventListener('touchend', onEnd);
-    window.addEventListener('touchcancel', onEnd);
+    window.addEventListener('touchcancel', onCancel);
     return () => {
       window.removeEventListener('touchstart', onStart);
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onEnd);
-      window.removeEventListener('touchcancel', onEnd);
+      window.removeEventListener('touchcancel', onCancel);
       clearTimeout(failTimer);
       setPull(0);
       setDragging(false);
