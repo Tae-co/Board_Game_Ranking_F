@@ -122,7 +122,7 @@ function App() {
     // 이게 없으면 "앱은 열었는데 아무것도 안 한 유저"가 어떤 테이블에도 안 남는다.
     // pages.dev 로드는 곧 app.yadarank.com으로 리다이렉트되므로 여기서 찍으면 두 번이 된다.
     if (window.location.hostname.includes('pages.dev')) return;
-    logEvent(EVENTS.APP_OPENED);
+    logEvent(EVENTS.APP_OPENED, { props: { launch: 'cold' } });
   }, []);
 
   useEffect(() => {
@@ -138,7 +138,7 @@ function App() {
       hiddenAt = null;
       if (awayMs < SESSION_TIMEOUT_MS) return;
       startNewSession();
-      logEvent(EVENTS.APP_OPENED);
+      logEvent(EVENTS.APP_OPENED, { props: { launch: 'resume' } });
     };
 
     if (Capacitor.isNativePlatform()) {

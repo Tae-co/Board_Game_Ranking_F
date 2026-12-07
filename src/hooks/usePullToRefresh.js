@@ -1,0 +1,94 @@
+import { useEffect, useRef, useState } from 'react';
+
+export const PULL_THRESHOLD = 64;   // 놓았을 때 이만큼 당겼으면 새로고침 (시안 docs/design/ranking-pull-refresh.html)
+const PULL_HOLD = 56;               // 불러오는 동안 목록이 머무는 위치
+const PULL_MAX = 96;
+const ERROR_TOAST_MS = 2000;
+
+/**
+ * 창(window) 스크롤 맨 위에서 아래로 당기면 onRefresh를 부른다.
+ * 맨 위에서 당길 때 touchmove를 막아 iOS 웹뷰가 화면 전체를 튕기지 않게 한다.
+ * onRefresh가 reject하면 failed가 2초 동안 true가 된다.
+ */
+export const usePullToRefresh = ({ onRefresh, enabled = true }) => {
+  const [pull, setPull] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const onRefreshRef = useRef(onRefresh);
+  useEffect(() => { onRefreshRef.current = onRefresh; });
+  const refreshingRef = useRef(false);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+
+    let startX = null;
+    let startY = null;
+    let distance = 0;
+    let failTimer = null;
+
+    const reset = () => { startX = null; startY = null; distance = 0; };
+
+    const onStart = (e) => {
+      if (refreshingRef.current || window.scrollY > 0 || e.touches.length !== 1) { reset(); return; }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    };
+
+    const onMove = (e) => {
+      if (startY === null) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      // 위로 밀거나 가로로 미는 건 당기기가 아니다 — 평소 스크롤에 넘긴다
+      if (distance === 0 && (dy <= 0 || Math.abs(dx) > dy || window.scrollY > 0)) {
+        if (dy < 0 || Math.abs(dx) > Math.abs(dy)) { reset(); setPull(0); setDragging(false); }
+        return;
+      }
+      e.preventDefault();
+      distance = Math.min(Math.max(dy, 0) * 0.5, PULL_MAX);
+      setPull(distance);
+      setDragging(true);
+    };
+
+    const onEnd = () => {
+      if (startY === null) return;
+      const pulled = distance;
+      reset();
+      setDragging(false);
+      if (pulled < PULL_THRESHOLD) { setPull(0); return; }
+
+      refreshingRef.current = true;
+      setRefreshing(true);
+      setPull(PULL_HOLD);
+      Promise.resolve()
+        .then(() => onRefreshRef.current())
+        .catch(() => {
+          setFailed(true);
+          clearTimeout(failTimer);
+          failTimer = setTimeout(() => setFailed(false), ERROR_TOAST_MS);
+        })
+        .finally(() => {
+          refreshingRef.current = false;
+          setRefreshing(false);
+          setPull(0);
+        });
+    };
+
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchend', onEnd);
+    window.addEventListener('touchcancel', onEnd);
+    return () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('touchend', onEnd);
+      window.removeEventListener('touchcancel', onEnd);
+      clearTimeout(failTimer);
+      setPull(0);
+      setDragging(false);
+    };
+  }, [enabled]);
+
+  return { pull, dragging, refreshing, failed };
+};

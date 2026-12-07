@@ -53,4 +53,5 @@ export default {
   shareMatchTitle: '🎮 {game} match result!',
   shareMatchText: '{lines}\n\nRecording our board game rankings on YadaRank 👉 yadarank.com',
   shareMyRankTextChip: '#{rank} · Net {rating} · {wins}W {losses}L\n\nTracking our board game rankings on YadaRank 👉 yadarank.com',
+  refreshFailed: "Couldn't refresh. Pull again to retry",
 };
