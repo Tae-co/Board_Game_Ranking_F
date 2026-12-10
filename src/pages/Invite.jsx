@@ -234,10 +234,14 @@ const Invite = () => {
     enabled: !anyModalOpen,
   });
 
+  // 아래 고정 버튼 높이만큼 비운다. 혼자일 땐 버튼 위 안내 문구만큼 더
+  const bottomBarSpace = isAloneInCommunity ? 126 : 100;
+  const pagePaddingBottom = activeTab === 'group'
+    ? `calc(${bottomBarSpace}px + env(safe-area-inset-bottom))`
+    : 'calc(28px + env(safe-area-inset-bottom))';
+
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: V('--th-bg'), paddingBottom: activeTab === 'group'
-      ? `calc(${isAloneInCommunity ? 126 : 100}px + env(safe-area-inset-bottom))`
-      : 'calc(28px + env(safe-area-inset-bottom))' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: V('--th-bg'), paddingBottom: pagePaddingBottom }}>
 
       <InviteHeader
         onBack={practice.at('viewSeason') ? () => { practice.advance('viewSeason', 'lobby'); navigate('/lobby'); } : practice.back(() => navigate('/lobby'))}

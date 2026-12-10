@@ -72,7 +72,7 @@ export const useInviteShare = ({ roomId, gameInfo, roomInfo, isChip, myRank, myR
   // iOS 공유 시트는 텍스트 공유에서 title을 버리기도 해서, 커뮤니티 이름까지 전부 text에 담는다.
   const shareCommunityInvite = () => {
     if (!community?.inviteCode) return;
-    nativeShare(
+    void nativeShare(
       undefined,
       t('invite', 'shareInviteText')
         .replace('{community}', community.name ?? '')
