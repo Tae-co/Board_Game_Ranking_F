@@ -15,8 +15,8 @@ const RoomGrid = ({ rooms, games, communityId, isAdmin, onEnter, t }) => {
   if (rooms.length === 0) {
     // 모임 로비엔 「코드로 입장」이 없고 게임방 만들기 + 는 어드민만 보인다 — 문구를 나눈다
     const title = communityId ? t('lobby', 'noCommunityRooms') : t('lobby', 'noGroups');
-    const desc = !communityId ? t('lobby', 'noGroupsDesc')
-      : isAdmin ? t('lobby', 'noCommunityRoomsAdmin') : t('lobby', 'noCommunityRoomsMember');
+    const communityDesc = isAdmin ? t('lobby', 'noCommunityRoomsAdmin') : t('lobby', 'noCommunityRoomsMember');
+    const desc = communityId ? communityDesc : t('lobby', 'noGroupsDesc');
     return (
       <div style={{
         borderRadius: '16px', padding: '40px 20px', border: `2px dashed var(--th-border)`,
