@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RankRowSkeleton } from '../components/Skeleton';
 import { useLanguage } from '../i18n/LanguageContext';
 import { V } from '../utils/cssUtils';
@@ -14,6 +14,7 @@ import LeaveConfirmModal from '../components/shared/LeaveConfirmModal';
 import GameCard from '../components/invite/GameCard';
 import StatsCard from '../components/ranking/StatsCard';
 import { EVENTS, logEvent } from '../api/services/events';
+import { getCommunityMembers } from '../api/services/communities';
 import PodiumRanking from '../components/ranking/PodiumRanking';
 import RankingTable from '../components/ranking/RankingTable';
 import RatingEditModal from '../components/ranking/RatingEditModal';
@@ -59,7 +60,8 @@ const Invite = () => {
   const { t, lang } = useLanguage();
   const userId = Number(getAuthUserId());
   const matchResult = location.state?.matchResult || null;
-  const communityRegion = getSelectedCommunity()?.region;
+  const selectedCommunity = getSelectedCommunity();
+  const communityRegion = selectedCommunity?.region;
   const communityTimezone = REGION_TIMEZONE[communityRegion] || undefined;
   const practice = usePractice();
 
@@ -200,8 +202,20 @@ const Invite = () => {
     ? [t('invite', 'leaveItemAlone')]
     : [t('invite', 'leaveItemScores'), ...(isHost ? [t('invite', 'leaveItemHost')] : [])];
 
-  const { sharedCopiedKind, shareMyRank, shareMatchResult } = useInviteShare({
-    roomId, gameInfo, roomInfo, isChip, myRank, myRankPosition, myWinRate, matchResult, t,
+  // 커뮤니티에 나 혼자면 고를 사람이 없다 — 아래 버튼을 친구 초대로 바꾸고 순위 공유는 숨긴다 (decision-log 39).
+  // 모임 로비와 같은 쿼리 키라 캐시를 같이 쓴다. 불러오기 전엔 혼자가 아닌 것으로 둔다
+  const communityId = selectedCommunity?.communityId;
+  const { data: communityMembers } = useQuery({
+    queryKey: ['communityMembers', communityId],
+    queryFn: () => getCommunityMembers(communityId),
+    enabled: !!communityId,
+    staleTime: 1000 * 30,
+  });
+  const isAloneInCommunity = isMember && !!selectedCommunity?.inviteCode
+    && communityMembers?.length === 1 && communityMembers[0].memberId === userId;
+
+  const { sharedCopiedKind, shareMyRank, shareMatchResult, shareCommunityInvite } = useInviteShare({
+    roomId, gameInfo, roomInfo, isChip, myRank, myRankPosition, myWinRate, matchResult, community: selectedCommunity, t,
   });
 
   // 다른 사람이 기록한 경기는 이 폰의 캐시(staleTime 1~10분)에 안 잡힌다.
@@ -220,10 +234,14 @@ const Invite = () => {
     enabled: !anyModalOpen,
   });
 
+  // 아래 고정 버튼 높이만큼 비운다. 혼자일 땐 버튼 위 안내 문구만큼 더
+  const bottomBarSpace = isAloneInCommunity ? 126 : 100;
+  const pagePaddingBottom = activeTab === 'group'
+    ? `calc(${bottomBarSpace}px + env(safe-area-inset-bottom))`
+    : 'calc(28px + env(safe-area-inset-bottom))';
+
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: V('--th-bg'), paddingBottom: activeTab === 'group'
-      ? 'calc(100px + env(safe-area-inset-bottom))'
-      : 'calc(28px + env(safe-area-inset-bottom))' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: V('--th-bg'), paddingBottom: pagePaddingBottom }}>
 
       <InviteHeader
         onBack={practice.at('viewSeason') ? () => { practice.advance('viewSeason', 'lobby'); navigate('/lobby'); } : practice.back(() => navigate('/lobby'))}
@@ -266,7 +284,7 @@ const Invite = () => {
         <div>
           <MembersSectionHeader
             title={t('invite', 'members')}
-            showShare={!!myRank}
+            showShare={!!myRank && !isAloneInCommunity}
             shareCopied={sharedCopiedKind === 'my_rank'}
             onShare={practice.block(shareMyRank)}
             onOpenSettings={practice.block(room.openSettings)}
@@ -410,6 +428,8 @@ const Invite = () => {
           overMax={overMax}
           label={startLabel}
           highlight={roomPractice.highlightStart}
+          onInvite={isAloneInCommunity ? practice.block(shareCommunityInvite) : undefined}
+          inviteCopied={sharedCopiedKind === 'invite_code'}
           t={t}
         />
       )}
