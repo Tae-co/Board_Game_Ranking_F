@@ -13,6 +13,10 @@ export default {
   myGroups: '내 게임방',
   noGroups: '참여 중인 게임방이 없습니다',
   noGroupsDesc: '새 게임방을 만들거나 코드로 입장하세요',
+  // 모임 로비 — 참가 안 한 게임방까지 보여 주므로 비었다는 건 게임방이 하나도 없다는 뜻. + 는 어드민만 보인다
+  noCommunityRooms: '아직 게임방이 없어요',
+  noCommunityRoomsAdmin: '「게임방」 옆 + 를 눌러 첫 게임방을 만들어 보세요',
+  noCommunityRoomsMember: '어드민이 게임방을 만들면 여기에 보여요',
   createFailed: '방 생성에 실패했습니다.',
   joinFailed: '코드가 올바르지 않습니다.',
   roomNameRequired: '방 이름을 입력해주세요!',
