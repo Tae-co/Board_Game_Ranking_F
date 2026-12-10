@@ -284,7 +284,7 @@ const Lobby = () => {
             />
           )}
 
-          <RoomGrid rooms={rooms} games={games} communityId={communityId} onEnter={practice.block(handleEnterRoom)} t={t} />
+          <RoomGrid rooms={rooms} games={games} communityId={communityId} isAdmin={isAdmin} onEnter={practice.block(handleEnterRoom)} t={t} />
         </div>
 
         {communityId && (
