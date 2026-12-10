@@ -24,6 +24,7 @@ export const THEMES = {
       '--th-btn-ghost-text':   '#6B7280',
       '--th-practice-bg':      '#FEF3C7',
       '--th-practice-text':    '#92400E',
+      '--th-error':            '#DC2626',
     },
   },
   ledger: {
@@ -48,6 +49,7 @@ export const THEMES = {
       '--th-btn-ghost-text':   '#94A3B8',
       '--th-practice-bg':      'rgba(245,158,11,0.16)',
       '--th-practice-text':    '#FCD34D',
+      '--th-error':            '#F87171',
     },
   },
 };

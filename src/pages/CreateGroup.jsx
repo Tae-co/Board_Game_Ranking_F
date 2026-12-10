@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { V } from '../utils/cssUtils';
 import GamePicker from '../components/lobby/GamePicker';
 import SeasonFields from '../components/shared/SeasonFields';
-import { defaultEndDate, isSeasonInputValid } from '../utils/seasonUtils';
+import { defaultEndDate, isSeasonInputValid, minEndDate } from '../utils/seasonUtils';
 import { getNickname } from '../auth/storage';
 import { getSelectedCommunity } from '../utils/storage';
 import { useApiErrorMessage } from '../hooks/useApiErrorMessage';
@@ -44,6 +44,13 @@ const CreateGroup = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [deletingGameId, setDeletingGameId] = useState(null);
+  // 「방 만들기」를 한 번 눌러 본 뒤에만 빈 칸 안내를 보인다
+  const [showErrors, setShowErrors] = useState(false);
+  const [roomFocused, setRoomFocused] = useState(false);
+  const roomRef = useRef(null);
+  const seasonNameRef = useRef(null);
+  const endRef = useRef(null);
+  const gameMsgRef = useRef(null);
 
   // 커뮤니티별로 목록이 다르므로 캐시 키에 communityId를 포함한다
   const { data: games = [] } = useQuery({
@@ -84,8 +91,31 @@ const CreateGroup = () => {
 
   const canCreate = !!roomName.trim() && !!selectedGameId && isSeasonInputValid(seasonName, seasonEndDate, region);
 
+  const roomMissing = showErrors && !roomName.trim();
+  const gameMissing = showErrors && !selectedGameId;
+
+  // 버튼은 잠그지 않는다 — 빠진 칸이 있으면 위에서부터 첫 빈 칸으로 화면을 옮기고 커서를 둔다
+  const focusFirstMissing = () => {
+    const first = !roomName.trim() ? roomRef
+      : !seasonName.trim() ? seasonNameRef
+      : !(seasonEndDate && seasonEndDate >= minEndDate(region)) ? endRef
+      : null;
+    if (!first) {
+      // 게임 목록은 화면보다 길다 — 목록 아래 안내 문구가 하단 버튼에 가리지 않게 문구를 가운데로 (문구는 이번 렌더 뒤에 생긴다)
+      requestAnimationFrame(() => gameMsgRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return;
+    }
+    first.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    first.current?.focus({ preventScroll: true });
+  };
+
   const handleCreate = async () => {
-    if (!canCreate) return;
+    if (isSubmitting) return;
+    if (!canCreate) {
+      setShowErrors(true);
+      focusFirstMissing();
+      return;
+    }
     setIsSubmitting(true);
     try {
       const res = await createRoom({
@@ -157,6 +187,7 @@ const CreateGroup = () => {
             {t('lobby', 'groupNameLabel')}
           </p>
           <input
+            ref={roomRef}
             type="text"
             value={roomName}
             onChange={(e) => setRoomName(e.target.value)}
@@ -164,12 +195,18 @@ const CreateGroup = () => {
             autoFocus
             style={{
               width: '100%', padding: '12px 16px', borderRadius: '12px',
-              backgroundColor: V('--th-card'), border: `1px solid var(--th-border)`,
+              backgroundColor: V('--th-card'),
+              border: `1px solid ${roomMissing ? V('--th-error') : roomFocused ? V('--th-primary') : V('--th-border')}`,
               color: V('--th-text'), fontSize: '15px', outline: 'none', boxSizing: 'border-box',
             }}
-            onFocus={(e) => e.target.style.borderColor = 'var(--th-primary)'}
-            onBlur={(e) => e.target.style.borderColor = 'var(--th-border)'}
+            onFocus={() => setRoomFocused(true)}
+            onBlur={() => setRoomFocused(false)}
           />
+          {roomMissing && (
+            <p style={{ fontSize: '12px', fontWeight: '600', color: V('--th-error'), margin: '6px 0 0', lineHeight: 1.4 }}>
+              {t('lobby', 'roomNameRequired')}
+            </p>
+          )}
         </div>
 
         {/* Season — 방마다 시즌을 따로 돌린다 (plan-season-reset §22) */}
@@ -181,10 +218,18 @@ const CreateGroup = () => {
             setEndDate={setSeasonEndDate}
             region={region}
             t={t}
+            showErrors={showErrors}
+            nameRef={seasonNameRef}
+            endRef={endRef}
           />
         </div>
 
-        <div style={inPractice ? { borderRadius: 16, padding: 12, margin: '0 -12px', ...practiceRing(true) } : undefined}>
+        <div
+          style={{
+            ...(inPractice ? { borderRadius: 16, padding: 12, margin: '0 -12px', ...practiceRing(true) } : null),
+            ...(gameMissing ? { borderRadius: 14, outline: `1px solid ${V('--th-error')}`, outlineOffset: 6 } : null),
+          }}
+        >
         <GamePicker
           key={pickerKey}
           games={practiceGames}
@@ -197,6 +242,11 @@ const CreateGroup = () => {
           t={t}
         />
         </div>
+        {gameMissing && (
+          <p ref={gameMsgRef} style={{ fontSize: '12px', fontWeight: '600', color: V('--th-error'), margin: '14px 0 0', lineHeight: 1.4 }}>
+            {t('lobby', 'gameRequired')}
+          </p>
+        )}
       </div>
 
       {/* Sticky Create Button */}
@@ -204,12 +254,12 @@ const CreateGroup = () => {
         <div style={{ maxWidth: 390, margin: '0 auto', padding: '12px 20px calc(24px + env(safe-area-inset-bottom))' }}>
           <button
             onClick={handleCreate}
-            disabled={isSubmitting || !canCreate}
+            disabled={isSubmitting}
             style={{
               width: '100%', padding: '14px', borderRadius: '12px',
               backgroundColor: 'var(--th-primary)', color: '#FFFFFF',
               fontWeight: '700', fontSize: '15px', border: 'none', cursor: 'pointer',
-              opacity: (isSubmitting || !canCreate) ? 0.4 : 1,
+              opacity: isSubmitting ? 0.4 : 1,
               ...practiceRing(inPractice && canCreate, { pulse: true }),
             }}
           >

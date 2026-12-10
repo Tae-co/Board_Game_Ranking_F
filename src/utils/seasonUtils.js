@@ -29,6 +29,9 @@ export const addDays = (date, days) =>
 /** 종료일로 고를 수 있는 가장 이른 날 = 내일. 서버도 같은 규칙으로 막는다. */
 export const minEndDate = (region) => addDays(todayInRegion(region), 1);
 
+/** 그 지역의 오늘부터 종료일까지 남은 날 (종료일이 내일이면 1). D-n 표시용 */
+export const daysUntil = (endDate, region) => daysBetween(todayInRegion(region), endDate);
+
 /** 백엔드 RoomSeason.MAX_NAME_LENGTH와 같다. */
 export const SEASON_NAME_MAX = 40;
 

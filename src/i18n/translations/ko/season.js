@@ -61,6 +61,10 @@ export default {
   endsOn: '{date} 종료',
   editSeason: '시즌 수정',
   seasonSaveFailed: '시즌을 저장하지 못했습니다. 다시 시도해주세요.',
+  seasonNameRequired: '시즌 이름을 적어 주세요',
+  seasonEndRequired: '종료일을 골라 주세요',
+  seasonEndTooEarly: '내일부터 고를 수 있어요',
+  daysLeft: 'D-{n}',
 
   // ── 모임 현황 (전체 기간) ──
   allTimeLabel: '전체 기록',
