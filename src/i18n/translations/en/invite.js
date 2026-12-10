@@ -55,7 +55,7 @@ export default {
   shareMyRankTextChip: '#{rank} · Net {rating} · {wins}W {losses}L\n\nTracking our board game rankings on YadaRank 👉 yadarank.com',
   inviteFriends: 'Invite friends',
   inviteFriendsCopied: 'Invite message copied',
-  inviteFriendsHint: 'Your group needs to join before you can record a match',
+  inviteFriendsHint: 'Invite other players and record a match!',
   shareInviteText: 'Let\'s keep score for "{community}" together!\nGet the YadaRank app and enter the invite code below to join our group.\nInvite code: {code}\n👉 yadarank.com',
   refreshFailed: "Couldn't refresh. Pull again to retry",
 };

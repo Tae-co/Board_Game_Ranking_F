@@ -55,7 +55,7 @@ export default {
   shareMyRankTextChip: '{rank}위 · 손익 {rating} · {wins}승 {losses}패\n\nYadaRank에서 보드게임 랭킹 관리 중 👉 yadarank.com',
   inviteFriends: '친구 초대하기',
   inviteFriendsCopied: '초대 메시지 복사됨',
-  inviteFriendsHint: '모임 사람이 들어와야 경기를 기록할 수 있어요',
+  inviteFriendsHint: '다른 플레이어를 초대해서 경기를 기록해보세요!',
   shareInviteText: '「{community}」 점수 같이 기록해요!\nYadaRank 앱을 받고 아래 초대 코드를 입력하면 우리 모임에 들어와요.\n초대 코드: {code}\n👉 yadarank.com',
   refreshFailed: '불러오지 못했어요. 다시 당겨 주세요',
 };
