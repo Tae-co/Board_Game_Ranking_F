@@ -29,6 +29,10 @@ export const EVENTS = Object.freeze({
   // 점수판 헤더 의견 버튼. SENT는 메일 앱을 연 시점이다 — 실제 발송 여부는 앱이 모른다
   SCORE_SHEET_FEEDBACK_OPENED: 'SCORE_SHEET_FEEDBACK_OPENED',
   SCORE_SHEET_FEEDBACK_SENT: 'SCORE_SHEET_FEEDBACK_SENT',
+  // 연습 가이드. 연습 중 다른 이벤트는 가짜 서버가 버리고 이 둘만 실제 서버로 간다 (practiceServer isPassthrough).
+  // COMPLETED는 마지막 단계(done)에 도착한 때다 — 중간에 나가기는 세지 않는다
+  PRACTICE_STARTED: 'PRACTICE_STARTED',
+  PRACTICE_COMPLETED: 'PRACTICE_COMPLETED',
 });
 
 // 세션 = 앱이 로드된 한 번, 또는 오래 백그라운드에 있다가 돌아온 뒤(App.jsx).
