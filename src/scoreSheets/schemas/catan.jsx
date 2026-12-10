@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { cl } from '../shared/scoreUtils';
+import GuestLabel from '../shared/GuestLabel';
 
 export const catanSchema = {
   name: "CATAN",
@@ -85,6 +86,7 @@ export const CatanTable = ({ schema, players, scores, totals, handleChange, hand
           return (
             <th key={p.memberId} style={{ padding: "10px 4px", textAlign: "center", fontSize: 12, fontWeight: 800, color: canWin ? "#FFD700" : "#fff", minWidth: 64, borderLeft: "1px solid rgba(255,255,255,0.15)" }}>
               {canWin ? "👑 " : ""}{p.nickname}
+              <GuestLabel player={p} t={t} onPrimary />
             </th>
           );
         })}

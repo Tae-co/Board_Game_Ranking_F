@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import ScoreCell from '../shared/ScoreCell';
 import TotalRow from '../shared/TotalRow';
 import { cl } from '../shared/scoreUtils';
+import GuestLabel from '../shared/GuestLabel';
 
 const SectionedTable = ({ schema, players, scores, totals, winnerId, handleChange, t, lang, readOnly }) => (
   <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 280 }}>
@@ -11,6 +12,7 @@ const SectionedTable = ({ schema, players, scores, totals, winnerId, handleChang
         {players.map(p => (
           <th key={p.memberId} style={{ padding: "10px 4px", textAlign: "center", fontSize: 12, fontWeight: 800, color: "#fff", minWidth: 64 }}>
             {p.nickname}
+            <GuestLabel player={p} t={t} onPrimary />
           </th>
         ))}
       </tr>

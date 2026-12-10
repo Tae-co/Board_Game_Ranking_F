@@ -1,4 +1,5 @@
 import { useLanguage } from '../../i18n/LanguageContext';
+import GuestLabel from '../shared/GuestLabel';
 
 // 승 → 1티어, 무 → 2티어, 패 → 3티어. 같은 티어끼리 동순위로 묶인다.
 export const OUTCOME_TIER = { win: 1, draw: 2, loss: 3 };
@@ -41,6 +42,7 @@ const WinDrawLossTable = ({ players, outcomeInputs, onChange, readOnly }) => {
               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
             }}>
               {player.nickname}
+              <GuestLabel player={player} t={t} />
             </span>
             <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
               {options.map((opt) => {

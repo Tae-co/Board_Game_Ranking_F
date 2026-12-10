@@ -14,10 +14,11 @@ const gradientButton = {
 const whiteLabel = { fontWeight: '700', fontSize: '15px', color: '#FFFFFF' };
 
 // 커뮤니티에 나 혼자일 때: 안내 문구 + 친구 초대하기
-const InviteFriendsButton = ({ onInvite, inviteCopied, t }) => (
+// inviteHint: 게스트를 쓸 수 있는 게임방이면 "게스트를 고르면 바로 시작할 수 있어요"
+const InviteFriendsButton = ({ onInvite, inviteCopied, inviteHint, t }) => (
   <>
     <p style={{ margin: '0 0 8px', textAlign: 'center', fontSize: '12px', fontWeight: 600, color: V('--th-text-sub') }}>
-      {t('invite', 'inviteFriendsHint')}
+      {inviteHint ?? t('invite', 'inviteFriendsHint')}
     </p>
     <button onClick={onInvite} style={gradientButton}>
       {inviteCopied

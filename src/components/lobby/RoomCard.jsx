@@ -46,6 +46,15 @@ const RoomCard = ({ room, imageUrl, isMember, communityId, onClick }) => {
         {communityId && isMember && (
           <span style={{ fontSize: '10px', fontWeight: '700', color: 'var(--th-primary)' }}>· {t('lobby', 'roomJoined')}</span>
         )}
+        {/* 게스트 기록 이어받기 대기 요청. 서버가 커뮤니티 어드민에게만 채운다 (알림이 없어 여기서 알린다) */}
+        {room.pendingGuestClaims > 0 && (
+          <span style={{
+            marginLeft: 'auto', fontSize: '10px', fontWeight: '700', color: '#fff', whiteSpace: 'nowrap',
+            backgroundColor: '#ef4444', borderRadius: '10px', padding: '1px 6px',
+          }}>
+            {t('guest', 'requestBadge').replace('{n}', room.pendingGuestClaims)}
+          </span>
+        )}
       </div>
     </div>
   </div>
