@@ -64,7 +64,6 @@ export default {
   seasonNameRequired: 'Enter a season name',
   seasonEndRequired: 'Pick an end date',
   seasonEndTooEarly: 'You can pick from tomorrow',
-  daysLeft: '{n} days left',
 
   // ── 모임 현황 (전체 기간) ──
   allTimeLabel: 'All Time',

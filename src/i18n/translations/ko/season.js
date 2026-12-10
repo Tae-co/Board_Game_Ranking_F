@@ -64,7 +64,6 @@ export default {
   seasonNameRequired: '시즌 이름을 적어 주세요',
   seasonEndRequired: '종료일을 골라 주세요',
   seasonEndTooEarly: '내일부터 고를 수 있어요',
-  daysLeft: 'D-{n}',
 
   // ── 모임 현황 (전체 기간) ──
   allTimeLabel: '전체 기록',
