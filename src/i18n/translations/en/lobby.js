@@ -69,6 +69,8 @@ export default {
   gameNameLabel: 'GAME NAME',
   groupNameLabel: 'ROOM NAME',
   selectGameLabel: 'SELECT GAME',
+  roomNameRequired: 'Enter a room name',
+  gameRequired: 'Pick a game',
   deleteGameAria: 'Delete {n}',
   heroGreeting: 'Hi, {name}!',
   heroSubLine1: 'What board game',

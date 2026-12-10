@@ -69,6 +69,8 @@ export default {
   gameNameLabel: '게임 이름',
   groupNameLabel: '방 이름',
   selectGameLabel: '게임 선택',
+  roomNameRequired: '방 이름을 적어 주세요',
+  gameRequired: '게임을 하나 골라 주세요',
   deleteGameAria: '{n} 삭제',
   heroGreeting: '안녕하세요, {name}님!',
   heroSubLine1: '오늘은 어떤 보드게임을',

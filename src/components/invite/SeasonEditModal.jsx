@@ -15,11 +15,17 @@ const SeasonEditModal = ({ season, region, onClose, onSave, t }) => {
   const [endDate, setEndDate] = useState(season.endDate);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // 저장은 잠그지 않는다 — 비었거나 종료일이 이르면 누를 때 칸 아래 문구만 보이고 서버는 부르지 않는다
+  const [showErrors, setShowErrors] = useState(false);
 
   const valid = isSeasonInputValid(name, endDate, region);
 
   const handleSave = async () => {
-    if (!valid || saving) return;
+    if (saving) return;
+    if (!valid) {
+      setShowErrors(true);
+      return;
+    }
     setSaving(true);
     setError('');
     try {
@@ -45,13 +51,14 @@ const SeasonEditModal = ({ season, region, onClose, onSave, t }) => {
           setEndDate={setEndDate}
           region={region}
           t={t}
+          showErrors={showErrors}
         />
         {error && <p style={{ fontSize: 12, color: '#dc2626', margin: '12px 0 0' }}>{error}</p>}
         <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
           <button onClick={onClose} style={{ flex: 1, padding: 10, borderRadius: 24, fontSize: 13, fontWeight: 700, backgroundColor: V('--th-bg'), color: V('--th-text-sub'), border: `1px solid ${V('--th-border')}`, cursor: 'pointer' }}>
             {t('common', 'cancel')}
           </button>
-          <button onClick={handleSave} disabled={!valid || saving} style={{ flex: 1, padding: 10, borderRadius: 24, fontSize: 13, fontWeight: 700, backgroundColor: V('--th-primary'), color: '#fff', border: 'none', cursor: valid && !saving ? 'pointer' : 'not-allowed', opacity: !valid || saving ? 0.5 : 1 }}>
+          <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: 10, borderRadius: 24, fontSize: 13, fontWeight: 700, backgroundColor: V('--th-primary'), color: '#fff', border: 'none', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.5 : 1 }}>
             {saving ? t('ranking', 'saving') : t('ranking', 'save')}
           </button>
         </div>
