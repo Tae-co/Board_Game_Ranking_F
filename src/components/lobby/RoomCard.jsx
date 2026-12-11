@@ -19,11 +19,22 @@ const RoomCard = ({ room, imageUrl, isMember, communityId, onClick }) => {
     }}
   >
     <div style={{
-      width: '100%', height: '80px',
+      width: '100%', height: '80px', position: 'relative',
       backgroundColor: 'rgba(107,92,231,0.08)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       overflow: 'hidden',
     }}>
+      {/* 게스트 기록 이어받기 대기 요청. 서버가 커뮤니티 어드민에게만 채운다 (알림이 없어 여기서 알린다).
+          글자 줄에 두면 좁은 카드에서 인원·참가중이 줄바꿈된다 (QA guest-player 4) */}
+      {room.pendingGuestClaims > 0 && (
+        <span style={{
+          position: 'absolute', top: 6, right: 6, zIndex: 1,
+          fontSize: '10px', fontWeight: '700', color: '#fff', whiteSpace: 'nowrap',
+          backgroundColor: '#ef4444', borderRadius: '10px', padding: '2px 7px',
+        }}>
+          {t('guest', 'requestBadge').replace('{n}', room.pendingGuestClaims)}
+        </span>
+      )}
       {imageUrl ? (
         <StorageImage src={imageUrl} alt={room.roomName} loading="lazy" decoding="async" transform={{ width: 160, height: 160, quality: 70 }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       ) : (
@@ -45,15 +56,6 @@ const RoomCard = ({ room, imageUrl, isMember, communityId, onClick }) => {
         </span>
         {communityId && isMember && (
           <span style={{ fontSize: '10px', fontWeight: '700', color: 'var(--th-primary)' }}>· {t('lobby', 'roomJoined')}</span>
-        )}
-        {/* 게스트 기록 이어받기 대기 요청. 서버가 커뮤니티 어드민에게만 채운다 (알림이 없어 여기서 알린다) */}
-        {room.pendingGuestClaims > 0 && (
-          <span style={{
-            marginLeft: 'auto', fontSize: '10px', fontWeight: '700', color: '#fff', whiteSpace: 'nowrap',
-            backgroundColor: '#ef4444', borderRadius: '10px', padding: '1px 6px',
-          }}>
-            {t('guest', 'requestBadge').replace('{n}', room.pendingGuestClaims)}
-          </span>
         )}
       </div>
     </div>

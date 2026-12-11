@@ -66,7 +66,9 @@ export const useRoomGuests = ({ roomId, communityId, enabled }) => {
     guestsLoading: guestsQuery.isLoading,
     guestsError: guestsQuery.isError,
     refetchGuests: guestsQuery.refetch,
-    claims: claimsQuery.data ?? { canDecide: false, pending: [], mine: null },
+    claims: claimsQuery.data ?? { canDecide: false, playedHere: true, pending: [], mine: null },
+    claimsLoaded: claimsQuery.isSuccess,
+    refetchClaims: claimsQuery.refetch,
     busy,
     addGuest, requestClaim, approveClaim, rejectClaim,
   };

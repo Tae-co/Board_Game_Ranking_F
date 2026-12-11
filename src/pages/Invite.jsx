@@ -70,7 +70,7 @@ const Invite = () => {
   const communityTimezone = REGION_TIMEZONE[communityRegion] || undefined;
   const practice = usePractice();
 
-  const [selectedPlayers, setSelectedPlayers] = useState(new Set());
+  const [rawSelectedPlayers, setSelectedPlayers] = useState(new Set());
   const [nudge, setNudge] = useState(null); // null | 'select' | 'deselect'
   const rankingListRef = useRef(null);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
@@ -135,6 +135,11 @@ const Invite = () => {
 
   const minPlayers = gameInfo?.minPlayers ?? 2;
   const maxPlayers = gameInfo?.maxPlayers ?? 99;
+  // 고른 사람 중 지금 목록에 있는 사람만 센다. 이어받기가 승인된 게스트는 목록에서 빠지는데 선택에 남으면
+  // 버튼은 3명인데 점수판은 2명이 된다 (QA guest-player 1)
+  const selectedPlayers = useMemo(() => new Set([...rawSelectedPlayers].filter(id =>
+    guestsById[id] || mergedPlayers.some(p => p.memberId === id))), [rawSelectedPlayers, guestsById, mergedPlayers]);
+
   // 인원 제한에는 게스트도 센다. 판에는 멤버가 1명 이상 있어야 한다 (서버도 막는다)
   const selectedGuestCount = [...selectedPlayers].filter(id => guestsById[id]).length;
   const noMemberSelected = selectedPlayers.size > 0 && selectedGuestCount === selectedPlayers.size;
@@ -260,7 +265,6 @@ const Invite = () => {
 
   const anyModalOpen = room.showSettings || showLeaveConfirm || showSeasonEdit || showRatingInfo || !!room.ratingEditModal
     || showGuestAdd || showGuestClaim;
-  const hasPlayedHere = allMatches.some(m => m.participants?.some(p => p.memberId === userId));
   const canInviteGuest = !!selectedCommunity?.inviteCode;
   const { pull, dragging, refreshing, failed: refreshFailed } = usePullToRefresh({
     onRefresh: handlePullRefresh,
@@ -353,6 +357,7 @@ const Invite = () => {
             <GuestClaimRequestCards
               claims={guestState.claims.pending}
               onApprove={guestState.approveClaim}
+              onFailed={guestState.refetchClaims}
               onReject={guestState.rejectClaim}
               onApproved={(c) => showGuestToast(t('guest', 'approvedToast').replace('{requester}', c.requesterNickname ?? ''))}
               busy={guestState.busy}
@@ -364,7 +369,7 @@ const Invite = () => {
               mine={guestState.claims.mine}
               guests={guests}
               // 게스트를 직접 만든 모임장(어드민)에게 "내 기록이 있나요?"를 묻지 않는다. 늦게 들어온 0판 멤버만
-              showAsk={!isMatchesLoading && !hasPlayedHere && !guestState.claims.canDecide}
+              showAsk={guestState.claimsLoaded && !guestState.claims.playedHere && !guestState.claims.canDecide}
               onOpenSheet={() => setShowGuestClaim(true)}
               t={t}
             />

@@ -60,6 +60,10 @@ export default {
   cancel: 'Cancel',
   confirmTitle: 'Give \'{guest}\'\'s records to {requester}?',
   confirmDesc: '{n} games move to {requester}\'s match history and guest \'{guest}\' leaves the list. No one\'s score changes. This can\'t be undone.',
+  close: 'Close',
+  claimFailedLeft: '{requester} left this game room, so this can\'t be approved. Please decline it',
+  claimFailedSameMatch: '{requester} has since played in a game with \'{guest}\', so this can\'t be approved. Please decline it',
+  claimFailedDecided: 'This request was already handled',
   approvedToast: 'Records given to {requester}',
 
   requestBadge: '{n} request',

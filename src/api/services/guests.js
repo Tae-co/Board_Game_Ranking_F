@@ -14,12 +14,13 @@ export const addRoomGuest = (roomId, name, communityId) =>
     return r.data;
   });
 
-// { canDecide, pending: [...], mine: {...} | null }. 요청자 닉네임은 '나간 멤버'일 수 있어 화면 언어로 바꾼다
+// { canDecide, playedHere, pending: [...], mine: {...} | null }. 요청자 닉네임은 '나간 멤버'일 수 있어 화면 언어로 바꾼다
 export const getGuestClaims = (roomId) =>
   api.get(`/rooms/${roomId}/guest-claims`).then(r => {
     const localize = (c) => c && { ...c, requesterNickname: localizeNickname(c.requesterNickname) };
     return {
       canDecide: !!r.data?.canDecide,
+      playedHere: !!r.data?.playedHere,
       pending: (r.data?.pending || []).map(localize),
       mine: localize(r.data?.mine) || null,
     };

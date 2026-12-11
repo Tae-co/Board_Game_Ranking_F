@@ -7,6 +7,8 @@ describe('fillJosa', () => {
     expect(fillJosa('{와}', '민수')).toBe('와');
     expect(fillJosa('{을}', '카탄방')).toBe('을');
     expect(fillJosa('{을}', '스플렌더')).toBe('를');
+    expect(fillJosa('{가}', '하늘')).toBe('이');
+    expect(fillJosa('{가}', '민수')).toBe('가');
   });
 
   it('한글로 끝나지 않으면 받침 없는 쪽', () => {

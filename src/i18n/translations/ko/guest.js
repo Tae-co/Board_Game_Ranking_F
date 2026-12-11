@@ -1,5 +1,5 @@
 // 게스트 플레이어 (docs/plans/guest-player.md). 문구는 docs/marketing/guest-player-copy.md 의 바꿀 말 기준
-// {와}·{을}은 앞 낱말의 받침에 맞춰 코드가 채운다 (utils/josa.js)
+// {와}·{을}·{가}는 앞 낱말의 받침에 맞춰 코드가 채운다 (utils/josa.js)
 export default {
   // 게임방 랭킹 탭의 게스트 영역
   sectionTitle: '게스트',
@@ -59,13 +59,17 @@ export default {
 
   // 이어받기 (커뮤니티 어드민)
   requestLabel: '기록 가져가기 요청',
-  requestTitle: '게스트 ‘{guest}’가 {requester} 님인가요?',
+  requestTitle: '게스트 ‘{guest}’{가} {requester} 님인가요?',
   requestDesc: '맞으면 {n}판이 {requester} 님 기록이 돼요',
   reject: '거절',
   approve: '승인',
   cancel: '취소',
   confirmTitle: '‘{guest}’ 기록을 {requester} 님에게 넘길까요?',
   confirmDesc: '{n}판이 {requester} 님 매치기록으로 옮겨지고 게스트 ‘{guest}’는 목록에서 사라져요. 누구의 점수도 바뀌지 않아요. 되돌릴 수 없어요.',
+  close: '닫기',
+  claimFailedLeft: '{requester} 님이 게임방을 나가서 승인할 수 없어요. 거절해 주세요',
+  claimFailedSameMatch: '{requester} 님이 ‘{guest}’{와} 함께 뛴 판이 생겨서 승인할 수 없어요. 거절해 주세요',
+  claimFailedDecided: '이미 처리된 요청이에요',
   approvedToast: '{requester} 님에게 기록을 넘겼어요',
 
   // 커뮤니티 로비 게임방 카드

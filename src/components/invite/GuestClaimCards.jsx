@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { V } from '../../utils/cssUtils';
 import ConfirmDialog, { ConfirmDesc } from '../shared/ConfirmDialog';
 import { errorTextStyle } from './guestSheetStyles';
+import { fillJosa } from '../../utils/josa';
+import { getDismissedGuestClaimId, dismissGuestClaim } from '../../utils/storage';
 
 const cardStyle = {
   borderRadius: 16, padding: '14px 16px', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 8,
@@ -18,6 +20,7 @@ const smallButton = (filled) => ({
  * 이 게임방에서 한 판도 안 한 멤버면 "가입 전에 같이 한 판이 있나요?".
  */
 export const GuestClaimStatusCard = ({ mine, guests, showAsk, onOpenSheet, t }) => {
+  const [dismissedId, setDismissedId] = useState(() => getDismissedGuestClaimId());
   if (mine?.status === 'PENDING') {
     return (
       <div style={cardStyle}>
@@ -29,11 +32,16 @@ export const GuestClaimStatusCard = ({ mine, guests, showAsk, onOpenSheet, t }) 
     );
   }
   // 거절됐어도 그 게스트가 이미 다른 사람에게 넘어갔으면 다시 고를 게 없을 수 있다 — 목록이 남았을 때만 보여 준다
-  if (mine?.status === 'REJECTED' && guests.length > 0) {
+  // 닫으면 그 요청은 다시 안 띄운다 (QA guest-player 6)
+  if (mine?.status === 'REJECTED' && guests.length > 0 && mine.claimId !== dismissedId) {
+    const dismiss = () => { dismissGuestClaim(mine.claimId); setDismissedId(mine.claimId); };
     return (
       <div style={{ ...cardStyle, borderColor: '#dc2626', backgroundColor: V('--th-card') }}>
         <b style={{ fontSize: 13, color: '#dc2626' }}>{t('guest', 'rejected').replace('{name}', mine.guestName)}</b>
-        <button onClick={onOpenSheet} style={{ ...smallButton(false), flex: 'none' }}>{t('guest', 'rejectedAction')}</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button onClick={dismiss} style={smallButton(false)}>{t('guest', 'close')}</button>
+          <button onClick={onOpenSheet} style={smallButton(true)}>{t('guest', 'rejectedAction')}</button>
+        </div>
       </div>
     );
   }
@@ -47,13 +55,21 @@ export const GuestClaimStatusCard = ({ mine, guests, showAsk, onOpenSheet, t }) 
   );
 };
 
-const fill = (text, claim) => text
+const fill = (text, claim) => fillJosa(text, claim.guestName)
   .replaceAll('{guest}', claim.guestName)
   .replaceAll('{requester}', claim.requesterNickname ?? '')
   .replaceAll('{n}', claim.matchCount);
 
 /** 커뮤니티 어드민 쪽: 대기 요청마다 카드. 거절은 바로, 승인은 되돌릴 수 없어 확인 팝업을 거친다 */
-export const GuestClaimRequestCards = ({ claims, onApprove, onReject, busy, onApproved, t }) => {
+// 승인할 수 없는 이유를 보여 준다. 요청 뒤에 요청자가 게임방을 나갔거나 그 게스트와 같은 판을 뛰었을 수 있다 (QA guest-player 5)
+const failureKey = (code) => {
+  if (code === 'TARGET_NOT_ROOM_MEMBER') return 'claimFailedLeft';
+  if (code === 'GUEST_CLAIM_SAME_MATCH') return 'claimFailedSameMatch';
+  if (code === 'GUEST_CLAIM_ALREADY_DECIDED') return 'claimFailedDecided';
+  return 'saveFailed';
+};
+
+export const GuestClaimRequestCards = ({ claims, onApprove, onReject, onFailed, busy, onApproved, t }) => {
   const [confirming, setConfirming] = useState(null);
   const [error, setError] = useState(null); // { claimId, text }
 
@@ -62,8 +78,10 @@ export const GuestClaimRequestCards = ({ claims, onApprove, onReject, busy, onAp
     try {
       await fn(claim);
       return true;
-    } catch {
-      setError({ claimId: claim.claimId, text: t('guest', 'saveFailed') });
+    } catch (err) {
+      const key = failureKey(err?.response?.data?.code);
+      setError({ claimId: claim.claimId, text: fill(t('guest', key), claim) });
+      if (key === 'claimFailedDecided') onFailed?.();
       return false;
     }
   };
