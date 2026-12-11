@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useLanguage } from "../../i18n/LanguageContext";
-import GuestLabel from '../shared/GuestLabel';
 
 export const unoSchema = {
   name: "UNO",
@@ -112,7 +111,6 @@ export const UnoTable = ({ players, handleChange, onTotalsChange, readOnly, scor
                     }}
                   >
                     {p.nickname}
-                    <GuestLabel player={p} t={t} onPrimary />
                   </th>
               ))}
               {!readOnly && <th style={{ width: 28 }} />}

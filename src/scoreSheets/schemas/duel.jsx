@@ -1,5 +1,4 @@
 import { cl } from '../shared/scoreUtils';
-import GuestLabel from '../shared/GuestLabel';
 
 export const duelSchema = {
   name: "DUEL FOR MIDDLE-EARTH",
@@ -63,7 +62,6 @@ export const DuelTable = ({ schema, players, duelWinCondition, setDuelWinConditi
               <div style={{ fontSize: 22 }}>{emoji}</div>
               <div style={{ fontSize: 13, fontWeight: 900, marginTop: 6 }}>{label}</div>
               <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.75, marginTop: 3 }}>{player.nickname}</div>
-              <GuestLabel player={player} t={t} />
             </button>
           ))}
         </div>

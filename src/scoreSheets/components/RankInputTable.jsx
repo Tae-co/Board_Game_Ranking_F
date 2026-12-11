@@ -1,5 +1,4 @@
 import { useLanguage } from '../../i18n/LanguageContext';
-import GuestLabel from '../shared/GuestLabel';
 
 const ordinal = (n) => {
   const s = ['th', 'st', 'nd', 'rd'];
@@ -34,7 +33,6 @@ const RankInputTable = ({ players, rankInputs, onChange, readOnly }) => {
           >
             <span style={{ fontSize: 14, fontWeight: 600, color: "var(--th-text)" }}>
               {player.nickname}
-              <GuestLabel player={player} t={t} />
             </span>
             <select
               value={selected}

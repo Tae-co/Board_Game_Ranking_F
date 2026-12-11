@@ -3,7 +3,6 @@ import { useLanguage } from '../../../i18n/LanguageContext';
 import { HP_MAX, TEAM_COLORS, getAvailableModes } from './constants';
 import HpBar from './HpBar';
 import TeamSetup from './TeamSetup';
-import GuestLabel from '../../shared/GuestLabel';
 
 export const unmatchedSchema = {
   name: 'Unmatched',
@@ -135,7 +134,7 @@ export const UnmatchedTable = ({ players, handleChange, onTotalsChange, readOnly
                     {p.nickname[0]}
                   </div>
                   <div>
-                    <span style={{ fontWeight: 700, fontSize: 15, color: isEliminated ? 'var(--th-text-sub)' : 'var(--th-text)' }}>{p.nickname}<GuestLabel player={p} t={t} /></span>
+                    <span style={{ fontWeight: 700, fontSize: 15, color: isEliminated ? 'var(--th-text-sub)' : 'var(--th-text)' }}>{p.nickname}</span>
                     {(heroName || tc) && (
                       <div style={{ fontSize: 11, color: 'var(--th-text-sub)', marginTop: 1 }}>
                         {tc && <span style={{ color: tc.badge, fontWeight: 700, marginRight: heroName ? 4 : 0 }}>{t('scoreSheet', 'teamPrefix')}{tc.label}</span>}
