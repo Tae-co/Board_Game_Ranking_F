@@ -5,6 +5,7 @@ import { formatDate, formatTime, ordinalSuffix } from '../../utils/dateUtils';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { formatChipDelta } from '../../utils/chipUtils';
 import { GuestAvatar } from '../invite/GuestSection';
+import { fillCount } from '../../utils/fillCount';
 
 // chip: 칩 게임이면 손익을 쉼표로 보여주고, 바이인 방식은 진 사람이 모두 2등이라 등수 대신 승리/패배만 쓴다
 const MatchCard = ({ match, myUserId, communityTimezone, isHost, onView, onEdit, onDelete, chip = false }) => {
@@ -21,7 +22,7 @@ const MatchCard = ({ match, myUserId, communityTimezone, isHost, onView, onEdit,
   const resultColor = unrated ? V('--th-text-sub') : isVictory ? '#16a34a' : '#dc2626';
   const guestCount = (match.participants || []).filter(p => p.guest).length;
   const playersText = guestCount > 0
-    ? t('guest', 'matchPlayers').replace('{n}', match.participants.length).replace('{m}', guestCount)
+    ? fillCount(t('guest', 'matchPlayers').replace('{n}', match.participants.length), guestCount, '{m}')
     : t('ranking', 'matchPlayers').replace('{n}', match.participants?.length || 0);
   const placement = myParticipant?.placement ?? 0;
   const resultLabel = isVictory

@@ -4,6 +4,7 @@ import { EVENTS, logEvent } from '../api/services/events';
 import { formatChipDelta } from '../utils/chipUtils';
 import { getNickname } from '../auth/storage';
 import { fillJosa } from '../utils/josa';
+import { fillCount } from '../utils/fillCount';
 
 /**
  * 게임방 로비의 공유 세 가지(내 순위, 방금 경기 결과, 커뮤니티 초대).
@@ -93,12 +94,11 @@ export const useInviteShare = ({ roomId, gameInfo, roomInfo, isChip, myRank, myR
     const roomName = roomInfo?.roomName ?? '';
     void nativeShare(
       undefined,
-      fillJosa(t('guest', 'shareText'), roomName)
+      fillCount(fillJosa(t('guest', 'shareText'), roomName)
         .replaceAll('{name}', guest.name)
         .replace('{community}', community.name ?? '')
-        .replace('{n}', guest.matchCount)
         .replace('{code}', community.inviteCode)
-        .replace('{room}', roomName),
+        .replace('{room}', roomName), guest.matchCount),
       'guest_invite',
       { communityId: community.communityId, props: { source: from } },
     );

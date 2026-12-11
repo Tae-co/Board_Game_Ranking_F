@@ -1,6 +1,7 @@
 import { Share2, CheckCheck } from 'lucide-react';
 import { V } from '../../utils/cssUtils';
 import { formatChipDelta } from '../../utils/chipUtils';
+import { fillCount } from '../../utils/fillCount';
 
 const mute = 'var(--th-text-sub)';
 
@@ -27,7 +28,7 @@ const GuestInvites = ({ guests, guestsById, onInviteGuest, t }) => (
       return (
         <div key={r.memberId} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: V('--th-text') }}>
-            {t('guest', 'resultPiled').replace('{name}', guest.name).replace('{n}', guest.matchCount)}
+            {fillCount(t('guest', 'resultPiled').replace('{name}', guest.name), guest.matchCount)}
           </p>
           <p style={{ margin: 0, fontSize: 11, color: mute, lineHeight: 1.5 }}>
             {t('guest', 'resultClaimHint').replace('{name}', guest.name)}

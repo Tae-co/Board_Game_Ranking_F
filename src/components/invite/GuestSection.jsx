@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { V } from '../../utils/cssUtils';
 import { RankRowSkeleton } from '../Skeleton';
+import { fillCount } from '../../utils/fillCount';
 
 export const GuestAvatar = ({ name, size = 28, fontSize = 11 }) => (
   <span style={{
@@ -48,7 +49,7 @@ const GuestRow = ({ guest, selected, onToggle, onInvite, t }) => (
         <GuestTag t={t} />
       </span>
       <span style={{ display: 'block', fontSize: 10, fontWeight: 400, color: V('--th-text-sub') }}>
-        {t('guest', 'matchCount').replace('{n}', guest.matchCount)}
+        {fillCount(t('guest', 'matchCount'), guest.matchCount)}
       </span>
     </span>
     {onInvite && (

@@ -4,6 +4,7 @@ import ConfirmDialog, { ConfirmDesc } from '../shared/ConfirmDialog';
 import { errorTextStyle } from './guestSheetStyles';
 import { fillJosa } from '../../utils/josa';
 import { getDismissedGuestClaimId, dismissGuestClaim } from '../../utils/storage';
+import { fillCount } from '../../utils/fillCount';
 
 const cardStyle = {
   borderRadius: 16, padding: '14px 16px', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 8,
@@ -26,7 +27,7 @@ export const GuestClaimStatusCard = ({ mine, guests, showAsk, onOpenSheet, t }) 
       <div style={cardStyle}>
         <b style={{ fontSize: 14, color: V('--th-text') }}>{t('guest', 'requestedTitle').replace('{name}', mine.guestName)}</b>
         <p style={{ margin: 0, fontSize: 12, color: V('--th-text-sub'), lineHeight: 1.6 }}>
-          {t('guest', 'requestedDesc').replace('{n}', mine.matchCount)}
+          {fillCount(t('guest', 'requestedDesc'), mine.matchCount)}
         </p>
       </div>
     );
@@ -55,10 +56,9 @@ export const GuestClaimStatusCard = ({ mine, guests, showAsk, onOpenSheet, t }) 
   );
 };
 
-const fill = (text, claim) => fillJosa(text, claim.guestName)
+const fill = (text, claim) => fillCount(fillJosa(text, claim.guestName)
   .replaceAll('{guest}', claim.guestName)
-  .replaceAll('{requester}', claim.requesterNickname ?? '')
-  .replaceAll('{n}', claim.matchCount);
+  .replaceAll('{requester}', claim.requesterNickname ?? ''), claim.matchCount);
 
 /** 커뮤니티 어드민 쪽: 대기 요청마다 카드. 거절은 바로, 승인은 되돌릴 수 없어 확인 팝업을 거친다 */
 // 승인할 수 없는 이유를 보여 준다. 요청 뒤에 요청자가 게임방을 나갔거나 그 게스트와 같은 판을 뛰었을 수 있다 (QA guest-player 5)
@@ -100,6 +100,13 @@ export const GuestClaimRequestCards = ({ claims, onApprove, onReject, onFailed, 
           </div>
         </div>
       ))}
+      {/* 이미 처리된 요청은 다시 받아 오면 카드가 빠지므로 문구를 카드 밖에 남긴다 (QA guest-player 9) */}
+      {error && !claims.some(c => c.claimId === error.claimId) && (
+        <div style={cardStyle}>
+          <p style={{ ...errorTextStyle, margin: 0 }}>{error.text}</p>
+          <button onClick={() => setError(null)} style={{ ...smallButton(false), flex: 'none' }}>{t('guest', 'close')}</button>
+        </div>
+      )}
       {confirming && (
         <ConfirmDialog
           title={fill(t('guest', 'confirmTitle'), confirming)}

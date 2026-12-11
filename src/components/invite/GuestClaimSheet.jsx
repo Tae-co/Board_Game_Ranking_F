@@ -5,6 +5,7 @@ import { fillJosa } from '../../utils/josa';
 import { GuestAvatar } from './GuestSection';
 import { BottomSheet } from './GuestAddSheet';
 import { sheetButtonStyle, errorTextStyle } from './guestSheetStyles';
+import { fillCount } from '../../utils/fillCount';
 
 /**
  * "어느 기록이 내 거예요?" — 게스트 하나를 골라 이어받기를 요청한다. 다른 사람이 요청 중인 게스트는 못 고른다.
@@ -37,7 +38,7 @@ const GuestClaimSheet = ({ guests, onClose, onRequest, busy, communityTimezone, 
           const off = g.claimPending;
           const sub = off ? t('guest', 'sheetPending')
             : g.lastPlayedAt
-              ? t('guest', 'sheetItem').replace('{n}', g.matchCount).replace('{date}', formatDate(g.lastPlayedAt, communityTimezone))
+              ? fillCount(t('guest', 'sheetItem'), g.matchCount).replace('{date}', formatDate(g.lastPlayedAt, communityTimezone))
               : t('guest', 'sheetItemNone');
           return (
             <button
