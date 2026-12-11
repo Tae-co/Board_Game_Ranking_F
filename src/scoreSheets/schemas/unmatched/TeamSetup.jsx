@@ -1,4 +1,5 @@
 import { HP_MAX, TEAM_COLORS } from './constants';
+import GuestLabel from '../../shared/GuestLabel';
 
 const TeamSetup = ({ players, availableModes, gameMode, setGameMode, teamAssign, setTeamAssign, setupHp, setSetupHp, setupChar, setSetupChar, onStart, t }) => (
   <div style={{ padding: '16px' }}>
@@ -28,7 +29,7 @@ const TeamSetup = ({ players, availableModes, gameMode, setGameMode, teamAssign,
           <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--th-primary)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 14 }}>
             {p.nickname[0]}
           </div>
-          <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--th-text)' }}>{p.nickname}</span>
+          <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--th-text)' }}>{p.nickname}<GuestLabel player={p} t={t} /></span>
         </div>
 
         {gameMode === '2v2' && (

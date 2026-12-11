@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import GuestLabel from '../shared/GuestLabel';
 
 export const saboteurSchema = {
   name: "SABOTEUR",
@@ -34,7 +35,7 @@ const RoundCard = ({ round, roundIdx, players, canRemove, readOnly, onRemove, on
       const gold = round.gold[p.memberId];
       return (
         <div key={p.memberId} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '6px', alignItems: 'center', marginBottom: '8px' }}>
-          <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--th-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nickname}</span>
+          <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--th-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nickname}<GuestLabel player={p} t={t} /></span>
           <div style={{ display: 'flex', gap: '4px', width: 124 }}>
             <button
               onClick={readOnly ? undefined : () => onSetRole(p.memberId, 'miner')}
@@ -201,7 +202,7 @@ export const SaboteurTable = ({ players, onTotalsChange, readOnly }) => {
                   ? rankEmojis[idx]
                   : <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--th-text-sub)' }}>{t('scoreSheet', 'sabPlace').replace('{n}', idx + 1)}</span>}
               </span>
-              <span style={{ flex: 1, fontSize: '13px', fontWeight: '600', color: 'var(--th-text)' }}>{p.nickname}</span>
+              <span style={{ flex: 1, fontSize: '13px', fontWeight: '600', color: 'var(--th-text)' }}>{p.nickname}<GuestLabel player={p} t={t} /></span>
               <span style={{ fontSize: '14px', fontWeight: '700', color: total > 0 ? '#F59E0B' : 'var(--th-text-sub)' }}>💰 {t('scoreSheet', 'sabGoldUnit').replace('{n}', total)}</span>
             </div>
           );

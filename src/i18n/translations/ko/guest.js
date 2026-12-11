@@ -68,7 +68,7 @@ export default {
   confirmDesc: '{n}판이 {requester} 님 매치기록으로 옮겨지고 게스트 ‘{guest}’는 목록에서 사라져요. 누구의 점수도 바뀌지 않아요. 되돌릴 수 없어요.',
   close: '닫기',
   claimFailedLeft: '{requester} 님이 게임방을 나가서 승인할 수 없어요. 거절해 주세요',
-  claimFailedSameMatch: '{requester} 님이 ‘{guest}’{와} 함께 뛴 판이 생겨서 승인할 수 없어요. 거절해 주세요',
+  claimFailedSameMatch: '‘{guest}’{와} {requester} 님이 함께한 판이 생겨서 승인할 수 없어요. 거절해 주세요',
   claimFailedDecided: '이미 처리된 요청이에요',
   approvedToast: '{requester} 님에게 기록을 넘겼어요',
 

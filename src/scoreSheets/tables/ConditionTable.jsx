@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cl } from '../shared/scoreUtils';
+import GuestLabel from '../shared/GuestLabel';
 
 const AVATAR_COLORS = ['#6B5CE7', '#7B8FF5', '#A78BFA', '#60A5FA', '#34D399', '#F472B6', '#FB923C', '#38BDF8'];
 const avatarColor = (id) => AVATAR_COLORS[id % AVATAR_COLORS.length];
@@ -56,6 +57,7 @@ const ConditionTable = ({
                 <div style={{ fontSize: 12, fontWeight: 900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {player.nickname}
                 </div>
+                <GuestLabel player={player} t={t} onPrimary={isWinner} />
                 {isWinner && (
                   <div style={{ fontSize: 10, marginTop: 3, color: 'rgba(255,255,255,0.85)' }}>{t('scoreSheet', 'victory')}</div>
                 )}

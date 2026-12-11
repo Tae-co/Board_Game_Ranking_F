@@ -1,4 +1,5 @@
 import { useState } from "react";
+import GuestLabel from '../shared/GuestLabel';
 
 export const diceThroneSchema = {
   name: "Dice Throne",
@@ -144,6 +145,7 @@ export const DiceThroneTable = ({ players, scores, onTotalsChange, handleChange,
               <button key={p.memberId} onClick={() => pickWinner(p.memberId)} disabled={readOnly}
                 style={resultBtn(winnerId === p.memberId && !isTie)}>
                 ⚔️ {p.nickname}
+                <GuestLabel player={p} t={t} />
               </button>
             ))}
           </div>
@@ -163,7 +165,7 @@ export const DiceThroneTable = ({ players, scores, onTotalsChange, handleChange,
             </div>
             {players.map(p => (
               <div key={p.memberId} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-                <span style={{ fontSize: 14, fontWeight: 700, color: "var(--th-text)", flex: 1 }}>{p.nickname}</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: "var(--th-text)", flex: 1 }}>{p.nickname}<GuestLabel player={p} t={t} /></span>
                 <div style={{ display: "flex", gap: 6 }}>
                   {Array.from({ length: Math.min(maxTeams, 4) }, (_, i) => i + 1).map(team => {
                     const tc = TEAM_COLORS[team];

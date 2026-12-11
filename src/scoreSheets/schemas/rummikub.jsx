@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLanguage } from "../../i18n/LanguageContext";
+import GuestLabel from '../shared/GuestLabel';
 
 export const rummikubSchema = {
   name: "Rummikub",
@@ -180,6 +181,7 @@ export const RummikubTable = ({ players, handleChange, onTotalsChange, readOnly,
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ fontSize: 13, fontWeight: 600, color: isWinner ? "var(--th-primary)" : "var(--th-text)" }}>
                       {isWinner ? "🏆 " : ""}{p.nickname}
+                      <GuestLabel player={p} t={t} />
                     </span>
                   </div>
 
@@ -283,6 +285,7 @@ export const RummikubTable = ({ players, handleChange, onTotalsChange, readOnly,
                 >
                   <div style={{ fontSize: 10, color: isLeader ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.6)", marginBottom: 2 }}>
                     {p.nickname}
+                    <GuestLabel player={p} t={t} onPrimary />
                   </div>
                   <div style={{ fontSize: 18, fontWeight: 900, color: isLeader ? "#FFD700" : "#fff" }}>
                     {totals[p.memberId] ?? 0}

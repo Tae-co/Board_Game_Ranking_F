@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import GuestLabel from '../shared/GuestLabel';
 
 export const radlandsSchema = {
   name: 'RADLANDS',
@@ -47,9 +48,9 @@ export const RadlandsTable = ({ players, scores, onTotalsChange, handleChange, r
   return (
     <div style={{ padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 15, fontWeight: 700, color: 'var(--th-text)' }}>
-        <span>⚔️ {pA?.nickname}</span>
+        <span>⚔️ {pA?.nickname}<GuestLabel player={pA} t={t} /></span>
         <span style={{ fontSize: 12, color: 'var(--th-text-sub)', fontWeight: 500 }}>vs</span>
-        <span>⚔️ {pB?.nickname}</span>
+        <span>⚔️ {pB?.nickname}<GuestLabel player={pB} t={t} /></span>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         {btn(`${pA?.nickname} ${t('scoreSheet', 'wins')}`, 'a')}

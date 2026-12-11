@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cl } from '../shared/scoreUtils';
+import GuestLabel from '../shared/GuestLabel';
 
 const AVATAR_COLORS = ['#6B5CE7', '#7B8FF5', '#A78BFA', '#60A5FA', '#34D399', '#F472B6', '#FB923C'];
 const avatarColor = (id) => AVATAR_COLORS[id % AVATAR_COLORS.length];
@@ -75,6 +76,7 @@ export const SplendorDuelTable = ({
               >
                 <PlayerAvatar player={player} isWinner={isWinner} />
                 <div style={{ fontSize: 14, fontWeight: 900 }}>{player.nickname}</div>
+                <GuestLabel player={player} t={t} onPrimary={isWinner} />
                 {isWinner && <div style={{ fontSize: 11, marginTop: 4, color: "rgba(255,255,255,0.85)" }}>{t('scoreSheet', 'victory')}</div>}
               </button>
             );
