@@ -1,12 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { Keyboard } from '@capacitor/keyboard';
 import { V } from '../../utils/cssUtils';
 import { hasOnlyAllowedNicknameChars } from '../../utils/nickname';
 import { sheetButtonStyle, errorTextStyle } from './guestSheetStyles';
 
-export const BottomSheet = ({ onClose, busy, children }) => (
+// iOS는 Keyboard resize "body"라 fixed 시트가 키보드에 가린다 (SeasonEditModal·FeedbackModal과 같은 처리, QA guest-player 8)
+const LIFT_FOR_KEYBOARD = Capacitor.getPlatform() === 'ios';
+
+export const BottomSheet = ({ onClose, busy, children }) => {
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  useEffect(() => {
+    if (!LIFT_FOR_KEYBOARD) return;
+    const handles = [
+      Keyboard.addListener('keyboardWillShow', (info) => setKeyboardHeight(info.keyboardHeight)),
+      Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0)),
+    ];
+    return () => handles.forEach((h) => h.then((l) => l.remove()));
+  }, []);
+
+  return (
   <div
     onClick={busy ? undefined : onClose}
-    style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 60, display: 'flex', alignItems: 'flex-end' }}
+    style={{
+      position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 60, display: 'flex', alignItems: 'flex-end',
+      paddingBottom: keyboardHeight, boxSizing: 'border-box', transition: 'padding-bottom 0.25s',
+    }}
   >
     <div
       role="dialog"
@@ -22,7 +41,8 @@ export const BottomSheet = ({ onClose, busy, children }) => (
       {children}
     </div>
   </div>
-);
+  );
+};
 
 const NAME_MIN = 2;
 const NAME_MAX = 20;
