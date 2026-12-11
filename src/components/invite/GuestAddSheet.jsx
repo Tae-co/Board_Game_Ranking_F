@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 import { V } from '../../utils/cssUtils';
@@ -8,16 +8,23 @@ import { sheetButtonStyle, errorTextStyle } from './guestSheetStyles';
 // iOS는 Keyboard resize "body"라 fixed 시트가 키보드에 가린다 (SeasonEditModal·FeedbackModal과 같은 처리, QA guest-player 8)
 const LIFT_FOR_KEYBOARD = Capacitor.getPlatform() === 'ios';
 
-export const BottomSheet = ({ onClose, busy, children }) => {
+// focusRef: 열리자마자 키보드를 띄울 입력칸. autoFocus를 쓰면 키보드 리스너가 붙기 전에 키보드가 떠서
+// 시트가 안 올라간다 (QA guest-player iPhone SE). 리스너가 붙은 뒤에 focus 한다
+export const BottomSheet = ({ onClose, busy, focusRef, children }) => {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   useEffect(() => {
-    if (!LIFT_FOR_KEYBOARD) return;
+    if (!LIFT_FOR_KEYBOARD) {
+      focusRef?.current?.focus();
+      return;
+    }
+    let cancelled = false;
     const handles = [
       Keyboard.addListener('keyboardWillShow', (info) => setKeyboardHeight(info.keyboardHeight)),
       Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0)),
     ];
-    return () => handles.forEach((h) => h.then((l) => l.remove()));
-  }, []);
+    Promise.all(handles).then(() => { if (!cancelled) focusRef?.current?.focus(); });
+    return () => { cancelled = true; handles.forEach((h) => h.then((l) => l.remove())); };
+  }, [focusRef]);
 
   return (
   <div
@@ -50,6 +57,7 @@ const isValidName = (name) => name.length >= NAME_MIN && name.length <= NAME_MAX
 
 /** 게스트 추가 시트. 추가하면 바로 선택된다(부모가 처리). 서버 오류 코드로 이름 중복·형식을 가른다 */
 const GuestAddSheet = ({ onClose, onAdd, busy, t }) => {
+  const inputRef = useRef(null);
   const [name, setName] = useState('');
   const [error, setError] = useState(null); // 'nameTaken' | 'nameInvalid' | 'saveFailed'
   const trimmed = name.trim();
@@ -69,7 +77,7 @@ const GuestAddSheet = ({ onClose, onAdd, busy, t }) => {
   const message = error ?? (showInvalid ? 'nameInvalid' : null);
 
   return (
-    <BottomSheet onClose={onClose} busy={busy}>
+    <BottomSheet onClose={onClose} busy={busy} focusRef={inputRef}>
       <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: V('--th-text') }}>{t('guest', 'addTitle')}</h3>
       <p style={{ margin: 0, fontSize: 13, color: V('--th-text-sub'), lineHeight: 1.55 }}>{t('guest', 'addDesc')}</p>
       <input
@@ -78,7 +86,7 @@ const GuestAddSheet = ({ onClose, onAdd, busy, t }) => {
         onKeyDown={(e) => e.key === 'Enter' && submit()}
         placeholder={t('guest', 'addPlaceholder')}
         maxLength={NAME_MAX}
-        autoFocus
+        ref={inputRef}
         style={{
           padding: '13px 14px', borderRadius: 12, fontSize: 15, fontWeight: 600, outline: 'none', boxSizing: 'border-box', width: '100%',
           backgroundColor: V('--th-bg'), color: V('--th-text'),
