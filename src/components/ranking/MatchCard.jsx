@@ -17,9 +17,7 @@ const MatchCard = ({ match, myUserId, communityTimezone, isHost, onView, onEdit,
   const visibleParticipants = (match.participants || []).slice(0, 3);
   const extraCount = (match.participants?.length || 0) - 3;
   const hasScoreData = match.participants?.some(p => p.scoresJson);
-  // 게스트가 낀 판·회원 1명 판·이어받은 판은 점수가 안 바뀐다 (rated=false) — "+0" 대신 "점수 변동 없음"
-  const unrated = myParticipant?.rated === false;
-  const resultColor = unrated ? V('--th-text-sub') : isVictory ? '#16a34a' : '#dc2626';
+  const resultColor = isVictory ? '#16a34a' : '#dc2626';
   const guestCount = (match.participants || []).filter(p => p.guest).length;
   const playersText = guestCount > 0
     ? fillCount(t('guest', 'matchPlayers').replace('{n}', match.participants.length), guestCount, '{m}')
@@ -40,12 +38,10 @@ const MatchCard = ({ match, myUserId, communityTimezone, isHost, onView, onEdit,
         {myParticipant && (
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 18, fontWeight: 900, color: resultColor, lineHeight: 1 }}>
-              {unrated
-                ? t('ranking', 'matchPlace').replace('{n}', lang === 'ko' ? placement : ordinalSuffix(placement))
-                : chip ? formatChipDelta(ratingChange) : `${ratingSign}${Math.round(ratingChange)}`}
+              {chip ? formatChipDelta(ratingChange) : `${ratingSign}${Math.round(ratingChange)}`}
             </div>
             <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', color: resultColor, marginTop: 2 }}>
-              {unrated ? t('guest', 'noChange') : resultLabel}
+              {resultLabel}
             </div>
           </div>
         )}

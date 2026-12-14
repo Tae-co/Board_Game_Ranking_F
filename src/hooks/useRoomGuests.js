@@ -46,11 +46,13 @@ export const useRoomGuests = ({ roomId, communityId, enabled }) => {
     await refreshAll();
   });
 
-  // 승인하면 경기 줄의 주인이 바뀐다 — 매치기록·커뮤니티 로비 요청 수도 다시 받는다
+  // 승인하면 게스트 자리가 회원 자리가 된다 — 랭킹(게스트 줄이 회원 줄로)·매치기록·커뮤니티 로비 요청 수도 다시 받는다
   const approveClaim = (claim) => run(async () => {
     await approveGuestClaim(roomId, claim, communityId);
     await Promise.all([
       refreshAll(),
+      queryClient.invalidateQueries({ queryKey: ['rankings', roomId] }),
+      queryClient.invalidateQueries({ queryKey: ['seasonPodium', roomId] }),
       queryClient.invalidateQueries({ queryKey: ['matches', roomId] }),
       queryClient.invalidateQueries({ queryKey: ['communityRooms'] }),
     ]);

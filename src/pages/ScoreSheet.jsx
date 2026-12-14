@@ -385,14 +385,14 @@ const ScoreSheet = () => {
         )}
       </div>
 
-      {/* 게스트가 끼면 회원끼리만 점수가 바뀐다 (docs/plans/guest-player.md) */}
+      {/* 게스트도 회원처럼 점수가 바뀐다 (캔버스 Yuna-GuestPlayer-2) */}
       {players.some(p => p.guest) && (
         <div style={{
           margin: '12px 16px 0', borderRadius: 12, padding: '11px 14px', textAlign: 'center',
           fontSize: 12, fontWeight: 600, lineHeight: 1.6, color: 'var(--th-text)',
           background: 'color-mix(in srgb, var(--th-primary) 10%, transparent)',
         }}>
-          {t('guest', 'scoreNote')}
+          {t('guest', 'scoreSheetNote')}
         </div>
       )}
 

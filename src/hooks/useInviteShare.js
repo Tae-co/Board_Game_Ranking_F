@@ -3,7 +3,6 @@ import { Share } from '@capacitor/share';
 import { EVENTS, logEvent } from '../api/services/events';
 import { formatChipDelta } from '../utils/chipUtils';
 import { getNickname } from '../auth/storage';
-import { fillJosa } from '../utils/josa';
 import { fillCount } from '../utils/fillCount';
 
 /**
@@ -61,7 +60,7 @@ export const useInviteShare = ({ roomId, gameInfo, roomInfo, isChip, myRank, myR
     const gameName = gameInfo?.name || roomInfo?.roomName || t('invite', 'defaultGameName');
     const lines = [...matchResult]
       .sort((a, b) => b.ratingChange - a.ratingChange)
-      .map(r => `${r.nickname} ${r.guest ? t('guest', 'resultGuest') : isChip ? formatChipDelta(r.ratingChange) : `${r.ratingChange >= 0 ? '+' : ''}${Math.round(r.ratingChange)}`}`)
+      .map(r => `${r.nickname} ${isChip ? formatChipDelta(r.ratingChange) : `${r.ratingChange >= 0 ? '+' : ''}${Math.round(r.ratingChange)}`}`)
       .join(' · ');
     nativeShare(
       t('invite', 'shareMatchTitle').replace('{game}', gameName),
@@ -94,7 +93,7 @@ export const useInviteShare = ({ roomId, gameInfo, roomInfo, isChip, myRank, myR
     const roomName = roomInfo?.roomName ?? '';
     void nativeShare(
       undefined,
-      fillCount(fillJosa(t('guest', 'shareText'), roomName)
+      fillCount(t('guest', 'shareText')
         .replaceAll('{name}', guest.name)
         .replace('{community}', community.name ?? '')
         .replace('{code}', community.inviteCode)

@@ -2,8 +2,8 @@ import api from '../axios';
 import { EVENTS, logEvent } from './events';
 import { localizeNickname } from '../../utils/nickname';
 
-// 게임방 게스트와 이어받기 요청 (docs/plans/guest-player.md).
-// 게스트의 memberId는 경기 기록 participants[].memberId로 그대로 보낸다.
+// 게임방 게스트와 이어받기 요청 (docs/plans/guest-player.md, room-seat.md 2단계).
+// 게스트 = 회원 없는 게임방 자리. memberId는 -자리id, 경기 기록에는 participants[].roomMemberId로 보낸다.
 
 export const getRoomGuests = (roomId) =>
   api.get(`/rooms/${roomId}/guests`).then(r => r.data || []);

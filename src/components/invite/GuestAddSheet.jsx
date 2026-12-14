@@ -98,7 +98,7 @@ const GuestAddSheet = ({ onClose, onAdd, busy, t }) => {
         borderRadius: 12, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.7, color: V('--th-text'),
         backgroundColor: 'color-mix(in srgb, var(--th-primary) 10%, transparent)',
       }}>
-        · {t('guest', 'scoreNote')}<br />· {t('guest', 'addInfoClaim')}
+        · {t('guest', 'addInfoScore')}<br />· {t('guest', 'addInfoClaim')}
       </div>
       <button onClick={submit} disabled={disabled} style={sheetButtonStyle(disabled)}>
         {busy ? t('guest', 'adding') : t('guest', 'addButton')}

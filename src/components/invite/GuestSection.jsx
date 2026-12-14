@@ -1,7 +1,5 @@
-import { Check } from 'lucide-react';
 import { V } from '../../utils/cssUtils';
 import { RankRowSkeleton } from '../Skeleton';
-import { fillCount } from '../../utils/fillCount';
 
 export const GuestAvatar = ({ name, size = 28, fontSize = 11 }) => (
   <span style={{
@@ -22,50 +20,6 @@ export const GuestTag = ({ t, style }) => (
   </span>
 );
 
-const GuestRow = ({ guest, selected, onToggle, onInvite, t }) => (
-  <div
-    onClick={onToggle ? () => onToggle(guest.memberId) : undefined}
-    style={{
-      display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12,
-      backgroundColor: selected ? 'color-mix(in srgb, var(--th-primary) 10%, transparent)' : V('--th-card'),
-      border: `1px solid ${selected ? 'var(--th-primary)' : 'var(--th-border)'}`,
-      borderLeftWidth: selected ? 4 : 1,
-      cursor: onToggle ? 'pointer' : 'default',
-    }}
-  >
-    {onToggle && (
-      <span style={{
-        width: 22, height: 22, borderRadius: '50%', border: `2px solid var(--th-primary)`, flexShrink: 0,
-        backgroundColor: selected ? V('--th-primary') : 'transparent', boxSizing: 'border-box',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {selected && <Check size={13} color="#fff" strokeWidth={3} />}
-      </span>
-    )}
-    <GuestAvatar name={guest.name} />
-    <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: V('--th-text') }}>
-      <span style={{ display: 'flex', alignItems: 'center' }}>
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{guest.name}</span>
-        <GuestTag t={t} />
-      </span>
-      <span style={{ display: 'block', fontSize: 10, fontWeight: 400, color: V('--th-text-sub') }}>
-        {fillCount(t('guest', 'matchCount'), guest.matchCount)}
-      </span>
-    </span>
-    {onInvite && (
-      <button
-        onClick={(e) => { e.stopPropagation(); onInvite(guest); }}
-        style={{
-          fontSize: 11, fontWeight: 700, color: V('--th-primary'), background: 'none',
-          border: `1px solid var(--th-primary)`, borderRadius: 8, padding: '5px 9px', cursor: 'pointer', flexShrink: 0,
-        }}
-      >
-        {t('guest', 'invite')}
-      </button>
-    )}
-  </div>
-);
-
 const Notice = ({ children, action }) => (
   <div style={{
     borderRadius: 12, padding: '12px 14px', fontSize: 12, fontWeight: 600, color: V('--th-text-sub'),
@@ -77,25 +31,11 @@ const Notice = ({ children, action }) => (
 );
 
 /**
- * 게임방 랭킹 아래 게스트 영역 — 고르기(체크), 판 수, 초대하기, + 게스트 추가.
- * 멤버가 아니면(onToggle 없음) 목록만 보고 고르거나 추가하지 못한다.
+ * 게임방 랭킹 아래 게스트 영역. 게스트 줄은 랭킹 목록 안에 들어가고, 여기는 + 게스트 추가와 안내 한 줄만.
+ * 게스트가 하나도 없을 때만 제목과 빈 안내를 보여 준다. 멤버가 아니면(onAdd 없음) 추가하지 못한다.
  */
-const GuestSection = ({
-  guests, loading, error, onRetry, selectedPlayers, onToggle, onInvite, onAdd, onClaim, t,
-}) => (
-  <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-      <span style={{ fontSize: 15, fontWeight: 900, color: V('--th-text') }}>
-        {t('guest', 'sectionTitle')}
-        <span style={{ fontSize: 12, fontWeight: 600, color: V('--th-text-sub'), marginLeft: 6 }}>{t('guest', 'sectionHint')}</span>
-      </span>
-      {onClaim && guests.length > 0 && (
-        <button onClick={onClaim} style={{ fontSize: 12, fontWeight: 600, color: V('--th-primary'), background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-          {t('guest', 'claimLink')} ›
-        </button>
-      )}
-    </div>
-
+const GuestSection = ({ guests, loading, error, onRetry, onAdd, t }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
     {loading && [0, 1].map(i => <RankRowSkeleton key={i} />)}
     {!loading && error && (
       <Notice action={(
@@ -107,18 +47,11 @@ const GuestSection = ({
       </Notice>
     )}
     {!loading && !error && guests.length === 0 && (
-      <Notice>{t('guest', 'emptyTitle')}<br />{t('guest', 'emptyDesc')}</Notice>
+      <>
+        <span style={{ fontSize: 15, fontWeight: 900, color: V('--th-text') }}>{t('guest', 'sectionTitle')}</span>
+        <Notice>{t('guest', 'emptyTitle')}<br />{t('guest', 'emptyDesc')}</Notice>
+      </>
     )}
-    {!loading && !error && guests.map(g => (
-      <GuestRow
-        key={g.guestId}
-        guest={g}
-        selected={selectedPlayers.has(g.memberId)}
-        onToggle={onToggle}
-        onInvite={onInvite}
-        t={t}
-      />
-    ))}
 
     {onAdd && (
       <button

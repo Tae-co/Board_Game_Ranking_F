@@ -83,6 +83,7 @@ const Invite = () => {
   const [showGuestAdd, setShowGuestAdd] = useState(false);
   const [showGuestClaim, setShowGuestClaim] = useState(false);
   const [guestToast, setGuestToast] = useState(null);
+  const [showClaimRequests, setShowClaimRequests] = useState(false);
 
   const {
     roomInfo, members, membersLoading, gameInfo,
@@ -116,7 +117,18 @@ const Invite = () => {
   }, [rankings, userId]);
   const myWinRate = useMemo(() => getWinRate(myRank), [myRank]);
   const myStreak = useMemo(() => getMyStreak(allMatches, userId), [allMatches, userId]);
-  const mergedPlayers = useMemo(() => mergeRankedMembers(members, rankings), [members, rankings]);
+  // 게스트도 랭킹 목록에 들어간다 (캔버스 Yuna-GuestPlayer-1). 한 판이라도 한 게스트는 서버 랭킹에 있고,
+  // 아직 0판인 게스트는 게스트 목록에서 꺼내 순위 없는 멤버 뒤에 붙인다. 판 수는 게스트 목록 값(전체 기간)
+  const mergedPlayers = useMemo(() => {
+    const merged = mergeRankedMembers(members, rankings)
+      .map(p => (p.guest ? { ...p, matchCount: guestsById[p.memberId]?.matchCount ?? p.playCount } : p));
+    const shown = new Set(merged.map(p => p.memberId));
+    const newGuests = guests.filter(g => !shown.has(g.memberId)).map(g => ({
+      memberId: g.memberId, roomMemberId: g.roomMemberId, nickname: g.name,
+      guest: true, hasRank: false, matchCount: g.matchCount,
+    }));
+    return [...merged, ...newGuests];
+  }, [members, rankings, guests, guestsById]);
 
   const pagedRankings = useMemo(
     () => mergedPlayers.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
@@ -137,11 +149,12 @@ const Invite = () => {
   const maxPlayers = gameInfo?.maxPlayers ?? 99;
   // 고른 사람 중 지금 목록에 있는 사람만 센다. 이어받기가 승인된 게스트는 목록에서 빠지는데 선택에 남으면
   // 버튼은 3명인데 점수판은 2명이 된다 (QA guest-player 1)
-  const selectedPlayers = useMemo(() => new Set([...rawSelectedPlayers].filter(id =>
-    guestsById[id] || mergedPlayers.some(p => p.memberId === id))), [rawSelectedPlayers, guestsById, mergedPlayers]);
+  const playersById = useMemo(() => new Map(mergedPlayers.map(p => [p.memberId, p])), [mergedPlayers]);
+  const selectedPlayers = useMemo(() => new Set([...rawSelectedPlayers].filter(id => playersById.has(id))),
+    [rawSelectedPlayers, playersById]);
 
   // 인원 제한에는 게스트도 센다. 판에는 멤버가 1명 이상 있어야 한다 (서버도 막는다)
-  const selectedGuestCount = [...selectedPlayers].filter(id => guestsById[id]).length;
+  const selectedGuestCount = [...selectedPlayers].filter(id => playersById.get(id)?.guest).length;
   const noMemberSelected = selectedPlayers.size > 0 && selectedGuestCount === selectedPlayers.size;
   const canStart = selectedPlayers.size >= minPlayers && selectedPlayers.size <= maxPlayers && !noMemberSelected;
   // 매치기록은 시즌 시작일로 거르므로 시즌이 오기 전에 그리면 지난 시즌 경기가 잠깐 보인다.
@@ -219,11 +232,8 @@ const Invite = () => {
       state: {
         roomId,
         gameName: gameInfo?.name || '',
-        players: [
-          ...mergedPlayers.filter(p => selectedPlayers.has(p.memberId)),
-          ...guests.filter(g => selectedPlayers.has(g.memberId))
-            .map(g => ({ memberId: g.memberId, nickname: g.name, guest: true })),
-        ],
+        // 게스트는 회원이 없어 roomMemberId(게임방 자리)로 기록된다 — 랭킹·게스트 목록 줄 둘 다 실어 온다
+        players: mergedPlayers.filter(p => selectedPlayers.has(p.memberId)),
       },
     });
   };
@@ -264,8 +274,12 @@ const Invite = () => {
   useRefetchOnResume(() => queryClient.invalidateQueries({ predicate: isRoomQuery }));
 
   const anyModalOpen = room.showSettings || showLeaveConfirm || showSeasonEdit || showRatingInfo || !!room.ratingEditModal
-    || showGuestAdd || showGuestClaim;
+    || showGuestAdd || showGuestClaim || showClaimRequests;
   const canInviteGuest = !!selectedCommunity?.inviteCode;
+  const inviteGuestFromList = (row) => {
+    const guest = guestsById[row.memberId];
+    if (guest) shareGuestInvite(guest, 'list');
+  };
   const { pull, dragging, refreshing, failed: refreshFailed } = usePullToRefresh({
     onRefresh: handlePullRefresh,
     enabled: !anyModalOpen,
@@ -360,6 +374,8 @@ const Invite = () => {
               onFailed={guestState.refetchClaims}
               onReject={guestState.rejectClaim}
               onApproved={(c) => showGuestToast(t('guest', 'approvedToast').replace('{requester}', c.requesterNickname ?? ''))}
+              sheetOpen={showClaimRequests}
+              onSheetOpenChange={setShowClaimRequests}
               busy={guestState.busy}
               t={t}
             />
@@ -468,6 +484,7 @@ const Invite = () => {
                   scoreLabel={isChip ? t('ranking', 'chipHolding') : t('season', 'seasonScore')}
                   chip={isChip}
                   exampleMemberIds={practice.active ? EXAMPLE_FRIEND_IDS : undefined}
+                  onInviteGuest={canInviteGuest ? inviteGuestFromList : undefined}
                 />
               </div>
               {guestEnabled && (
@@ -476,11 +493,7 @@ const Invite = () => {
                   loading={guestState.guestsLoading}
                   error={guestState.guestsError}
                   onRetry={guestState.refetchGuests}
-                  selectedPlayers={selectedPlayers}
-                  onToggle={isMember ? togglePlayer : undefined}
-                  onInvite={canInviteGuest ? (g) => shareGuestInvite(g, 'list') : undefined}
                   onAdd={isMember ? () => setShowGuestAdd(true) : undefined}
-                  onClaim={isMember ? () => setShowGuestClaim(true) : undefined}
                   t={t}
                 />
               )}
@@ -538,8 +551,10 @@ const Invite = () => {
         />
       )}
       {guestToast && (
+        // 요청 목록 시트가 열려 있으면 시트에 가리지 않게 위에 띄운다 (Yuna-GuestPlayer-6)
         <div role="status" style={{
-          position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 'calc(110px + env(safe-area-inset-bottom))',
+          position: 'fixed', left: '50%', transform: 'translateX(-50%)',
+          ...(showClaimRequests ? { top: 'calc(90px + env(safe-area-inset-top))' } : { bottom: 'calc(110px + env(safe-area-inset-bottom))' }),
           zIndex: 70, padding: '10px 18px', borderRadius: 50, backgroundColor: 'rgba(17,24,39,0.9)', color: '#fff',
           fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap',
         }}>

@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { V } from '../../utils/cssUtils';
 import { formatDate } from '../../utils/dateUtils';
-import { fillJosa } from '../../utils/josa';
 import { GuestAvatar } from './GuestSection';
+import { guestScore } from '../../utils/guestScore';
 import { BottomSheet } from './GuestAddSheet';
 import { sheetButtonStyle, errorTextStyle } from './guestSheetStyles';
 import { fillCount } from '../../utils/fillCount';
 
 /**
  * "어느 기록이 내 거예요?" — 게스트 하나를 골라 이어받기를 요청한다. 다른 사람이 요청 중인 게스트는 못 고른다.
- * 승인 전에는 아무 기록도 안 바뀐다 (어드민이 같은 게임방 화면에서 승인).
+ * 승인 전에는 아무 기록도 안 바뀐다 (어드민이 같은 게임방 화면에서 승인). 승인되면 그 게스트 자리의 점수·판이 그대로 내 것
  */
 const GuestClaimSheet = ({ guests, onClose, onRequest, busy, communityTimezone, t }) => {
   const [pickedId, setPickedId] = useState(null);
@@ -22,8 +22,8 @@ const GuestClaimSheet = ({ guests, onClose, onRequest, busy, communityTimezone, 
       await onRequest(picked);
     } catch (err) {
       const code = err?.response?.data?.code;
-      setError(code === 'GUEST_CLAIM_SAME_MATCH'
-        ? fillJosa(t('guest', 'sameMatch'), picked.name).replace('{name}', picked.name)
+      setError(code === 'GUEST_CLAIM_ALREADY_PLAYED'
+        ? t('guest', 'alreadyPlayed')
         : code === 'GUEST_CLAIM_PENDING' ? t('guest', 'sheetPending') : t('guest', 'saveFailed'));
     }
   };
@@ -38,7 +38,9 @@ const GuestClaimSheet = ({ guests, onClose, onRequest, busy, communityTimezone, 
           const off = g.claimPending;
           const sub = off ? t('guest', 'sheetPending')
             : g.lastPlayedAt
-              ? fillCount(t('guest', 'sheetItem'), g.matchCount).replace('{date}', formatDate(g.lastPlayedAt, communityTimezone))
+              ? fillCount(t('guest', 'sheetItem'), g.matchCount)
+                .replace('{score}', guestScore(g))
+                .replace('{date}', formatDate(g.lastPlayedAt, communityTimezone))
               : t('guest', 'sheetItemNone');
           return (
             <button
