@@ -217,6 +217,11 @@ const ScoreSheet = () => {
         // 종료 시각이 지난 시즌은 경기 등록 직전에 서버가 넘긴다 — 헤더와 지난 시즌 목록을 다시 받는다
         queryClient.invalidateQueries({ queryKey: ['currentSeason'] }),
         queryClient.invalidateQueries({ queryKey: ['roomSeasons'] }),
+        // 게스트 판 수 (목록과 이어받기 요청 카드 둘 다 보여 준다)
+        queryClient.invalidateQueries({ queryKey: ['guests', String(roomId)] }),
+        queryClient.invalidateQueries({ queryKey: ['guests', Number(roomId)] }),
+        queryClient.invalidateQueries({ queryKey: ['guestClaims', String(roomId)] }),
+        queryClient.invalidateQueries({ queryKey: ['guestClaims', Number(roomId)] }),
       ]);
       practice.advance('score', 'viewRanking');
       navigate(`/invite/${roomId}`, { state: { matchResult: res }, replace: true });
@@ -379,6 +384,17 @@ const ScoreSheet = () => {
           </div>
         )}
       </div>
+
+      {/* 게스트가 끼면 회원끼리만 점수가 바뀐다 (docs/plans/guest-player.md) */}
+      {players.some(p => p.guest) && (
+        <div style={{
+          margin: '12px 16px 0', borderRadius: 12, padding: '11px 14px', textAlign: 'center',
+          fontSize: 12, fontWeight: 600, lineHeight: 1.6, color: 'var(--th-text)',
+          background: 'color-mix(in srgb, var(--th-primary) 10%, transparent)',
+        }}>
+          {t('guest', 'scoreNote')}
+        </div>
+      )}
 
       {!isChip && <WinnerBanner
         schema={currentSchema}

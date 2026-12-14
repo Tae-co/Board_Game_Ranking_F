@@ -154,3 +154,13 @@ export const getAnonId = () => {
     return null;
   }
 };
+
+// 게스트 이어받기 "거절됐어요" 카드를 닫은 요청 id (가장 최근 요청 하나만 보므로 하나면 된다)
+const DISMISSED_GUEST_CLAIM_KEY = 'dismissedGuestClaimId';
+export const getDismissedGuestClaimId = () => {
+  const v = Number(localStorage.getItem(DISMISSED_GUEST_CLAIM_KEY));
+  return Number.isFinite(v) && v > 0 ? v : null;
+};
+export const dismissGuestClaim = (claimId) => {
+  localStorage.setItem(DISMISSED_GUEST_CLAIM_KEY, String(claimId));
+};

@@ -42,6 +42,11 @@ import { useRoomPractice } from '../practice/useRoomPractice';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { useRefetchOnResume } from '../hooks/useRefetchOnResume';
 import PullRefreshIndicator from '../components/invite/PullRefreshIndicator';
+import GuestSection from '../components/invite/GuestSection';
+import GuestAddSheet from '../components/invite/GuestAddSheet';
+import GuestClaimSheet from '../components/invite/GuestClaimSheet';
+import { GuestClaimStatusCard, GuestClaimRequestCards } from '../components/invite/GuestClaimCards';
+import { useRoomGuests } from '../hooks/useRoomGuests';
 
 const PAGE_SIZE = 7;
 
@@ -65,7 +70,7 @@ const Invite = () => {
   const communityTimezone = REGION_TIMEZONE[communityRegion] || undefined;
   const practice = usePractice();
 
-  const [selectedPlayers, setSelectedPlayers] = useState(new Set());
+  const [rawSelectedPlayers, setSelectedPlayers] = useState(new Set());
   const [nudge, setNudge] = useState(null); // null | 'select' | 'deselect'
   const rankingListRef = useRef(null);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
@@ -75,6 +80,9 @@ const Invite = () => {
   const [page, setPage] = useState(location.state?.matchPage ?? 0);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showGuestAdd, setShowGuestAdd] = useState(false);
+  const [showGuestClaim, setShowGuestClaim] = useState(false);
+  const [guestToast, setGuestToast] = useState(null);
 
   const {
     roomInfo, members, membersLoading, gameInfo,
@@ -87,6 +95,16 @@ const Invite = () => {
   const isMember = members.some(m => m.memberId === userId);
   // 칩 게임은 점수 대신 누적 손익으로 줄 세우고, LP 수정이 없다
   const isChip = isChipGame(gameInfo);
+
+  // 게스트(docs/plans/guest-player.md). 칩 게임방은 1차 범위 밖, 연습은 가짜 서버라 쓰지 않는다
+  const guestEnabled = !!gameInfo && !isChip && !practice.active;
+  const guestState = useRoomGuests({ roomId, communityId: selectedCommunity?.communityId, enabled: guestEnabled });
+  const guests = useMemo(() => (guestEnabled ? guestState.guests : []), [guestEnabled, guestState.guests]);
+  const guestsById = useMemo(() => Object.fromEntries(guests.map(g => [g.memberId, g])), [guests]);
+  const showGuestToast = (text) => {
+    setGuestToast(text);
+    setTimeout(() => setGuestToast(null), 2500);
+  };
 
   const room = useRoomActions({ roomId, userId, roomName, inviteCode: roomInfo.inviteCode, t });
   const { handleViewMatch, handleEditMatch, handleDeleteMatch } = useMatchActions({ roomId, page, t });
@@ -117,7 +135,15 @@ const Invite = () => {
 
   const minPlayers = gameInfo?.minPlayers ?? 2;
   const maxPlayers = gameInfo?.maxPlayers ?? 99;
-  const canStart = selectedPlayers.size >= minPlayers && selectedPlayers.size <= maxPlayers;
+  // 고른 사람 중 지금 목록에 있는 사람만 센다. 이어받기가 승인된 게스트는 목록에서 빠지는데 선택에 남으면
+  // 버튼은 3명인데 점수판은 2명이 된다 (QA guest-player 1)
+  const selectedPlayers = useMemo(() => new Set([...rawSelectedPlayers].filter(id =>
+    guestsById[id] || mergedPlayers.some(p => p.memberId === id))), [rawSelectedPlayers, guestsById, mergedPlayers]);
+
+  // 인원 제한에는 게스트도 센다. 판에는 멤버가 1명 이상 있어야 한다 (서버도 막는다)
+  const selectedGuestCount = [...selectedPlayers].filter(id => guestsById[id]).length;
+  const noMemberSelected = selectedPlayers.size > 0 && selectedGuestCount === selectedPlayers.size;
+  const canStart = selectedPlayers.size >= minPlayers && selectedPlayers.size <= maxPlayers && !noMemberSelected;
   // 매치기록은 시즌 시작일로 거르므로 시즌이 오기 전에 그리면 지난 시즌 경기가 잠깐 보인다.
   const isLoading = activeTab === 'matches' ? (isMatchesLoading || isSeasonLoading) : (membersLoading || isRankingLoading);
 
@@ -130,6 +156,8 @@ const Invite = () => {
   // while the button refuses to act is what left users stuck (see startNeedMore).
   const startLabel = canStart
     ? t('gameSelect', 'startReady').replace('{n}', selectedPlayers.size)
+    : noMemberSelected && !overMax
+      ? t('guest', 'needMember')
     : overMax
       ? t('gameSelect', 'startOverMax')
           .replace('{n}', selectedPlayers.size - maxPlayers)
@@ -191,7 +219,11 @@ const Invite = () => {
       state: {
         roomId,
         gameName: gameInfo?.name || '',
-        players: mergedPlayers.filter(p => selectedPlayers.has(p.memberId)),
+        players: [
+          ...mergedPlayers.filter(p => selectedPlayers.has(p.memberId)),
+          ...guests.filter(g => selectedPlayers.has(g.memberId))
+            .map(g => ({ memberId: g.memberId, nickname: g.name, guest: true })),
+        ],
       },
     });
   };
@@ -214,7 +246,10 @@ const Invite = () => {
   const isAloneInCommunity = isMember && !!selectedCommunity?.inviteCode
     && communityMembers?.length === 1 && communityMembers[0].memberId === userId;
 
-  const { sharedCopiedKind, shareMyRank, shareMatchResult, shareCommunityInvite } = useInviteShare({
+  // 혼자여도 게스트를 고르면 바로 시작할 수 있다 — 그땐 초대 버튼 대신 시작 버튼
+  const showInviteBar = isAloneInCommunity && selectedGuestCount === 0;
+
+  const { sharedCopiedKind, shareMyRank, shareMatchResult, shareCommunityInvite, shareGuestInvite } = useInviteShare({
     roomId, gameInfo, roomInfo, isChip, myRank, myRankPosition, myWinRate, matchResult, community: selectedCommunity, t,
   });
 
@@ -228,14 +263,16 @@ const Invite = () => {
   }, [queryClient, isRoomQuery, roomId, activeTab]);
   useRefetchOnResume(() => queryClient.invalidateQueries({ predicate: isRoomQuery }));
 
-  const anyModalOpen = room.showSettings || showLeaveConfirm || showSeasonEdit || showRatingInfo || !!room.ratingEditModal;
+  const anyModalOpen = room.showSettings || showLeaveConfirm || showSeasonEdit || showRatingInfo || !!room.ratingEditModal
+    || showGuestAdd || showGuestClaim;
+  const canInviteGuest = !!selectedCommunity?.inviteCode;
   const { pull, dragging, refreshing, failed: refreshFailed } = usePullToRefresh({
     onRefresh: handlePullRefresh,
     enabled: !anyModalOpen,
   });
 
   // 아래 고정 버튼 높이만큼 비운다. 혼자일 땐 버튼 위 안내 문구만큼 더
-  const bottomBarSpace = isAloneInCommunity ? 126 : 100;
+  const bottomBarSpace = showInviteBar ? 126 : 100;
   const pagePaddingBottom = activeTab === 'group'
     ? `calc(${bottomBarSpace}px + env(safe-area-inset-bottom))`
     : 'calc(28px + env(safe-area-inset-bottom))';
@@ -316,6 +353,28 @@ const Invite = () => {
             />
           )}
 
+          {activeTab === 'group' && guestEnabled && guestState.claims.canDecide && (
+            <GuestClaimRequestCards
+              claims={guestState.claims.pending}
+              onApprove={guestState.approveClaim}
+              onFailed={guestState.refetchClaims}
+              onReject={guestState.rejectClaim}
+              onApproved={(c) => showGuestToast(t('guest', 'approvedToast').replace('{requester}', c.requesterNickname ?? ''))}
+              busy={guestState.busy}
+              t={t}
+            />
+          )}
+          {activeTab === 'group' && guestEnabled && isMember && (
+            <GuestClaimStatusCard
+              mine={guestState.claims.mine}
+              guests={guests}
+              // 게스트를 직접 만든 모임장(어드민)에게 "내 기록이 있나요?"를 묻지 않는다. 늦게 들어온 0판 멤버만
+              showAsk={guestState.claimsLoaded && !guestState.claims.playedHere && !guestState.claims.canDecide}
+              onOpenSheet={() => setShowGuestClaim(true)}
+              t={t}
+            />
+          )}
+
           {/* 연습은 결과를 말풍선으로 알려 준다 — 같은 내용의 배너는 뺀다 */}
           {matchResult && activeTab === 'group' && !practice.active && (
             <MatchResultBanner
@@ -323,6 +382,8 @@ const Invite = () => {
               chip={isChip}
               copied={sharedCopiedKind === 'match_result'}
               onShare={shareMatchResult}
+              guestsById={guestsById}
+              onInviteGuest={canInviteGuest ? shareGuestInvite : undefined}
               t={t}
             />
           )}
@@ -409,6 +470,20 @@ const Invite = () => {
                   exampleMemberIds={practice.active ? EXAMPLE_FRIEND_IDS : undefined}
                 />
               </div>
+              {guestEnabled && (
+                <GuestSection
+                  guests={guests}
+                  loading={guestState.guestsLoading}
+                  error={guestState.guestsError}
+                  onRetry={guestState.refetchGuests}
+                  selectedPlayers={selectedPlayers}
+                  onToggle={isMember ? togglePlayer : undefined}
+                  onInvite={canInviteGuest ? (g) => shareGuestInvite(g, 'list') : undefined}
+                  onAdd={isMember ? () => setShowGuestAdd(true) : undefined}
+                  onClaim={isMember ? () => setShowGuestClaim(true) : undefined}
+                  t={t}
+                />
+              )}
             </>
           )}
         </div>
@@ -428,10 +503,48 @@ const Invite = () => {
           overMax={overMax}
           label={startLabel}
           highlight={roomPractice.highlightStart}
-          onInvite={isAloneInCommunity ? practice.block(shareCommunityInvite) : undefined}
+          onInvite={showInviteBar ? practice.block(shareCommunityInvite) : undefined}
+          inviteHint={guestEnabled ? t('guest', 'aloneHint') : undefined}
           inviteCopied={sharedCopiedKind === 'invite_code'}
           t={t}
         />
+      )}
+
+      {showGuestAdd && (
+        <GuestAddSheet
+          busy={guestState.busy}
+          onClose={() => setShowGuestAdd(false)}
+          onAdd={async (name) => {
+            const guest = await guestState.addGuest(name);
+            // 추가하면 바로 선택한다
+            setSelectedPlayers(prev => new Set(prev).add(guest.memberId));
+            setShowGuestAdd(false);
+          }}
+          t={t}
+        />
+      )}
+      {showGuestClaim && (
+        <GuestClaimSheet
+          guests={guests}
+          busy={guestState.busy}
+          communityTimezone={communityTimezone}
+          onClose={() => setShowGuestClaim(false)}
+          onRequest={async (guest) => {
+            await guestState.requestClaim(guest.guestId);
+            setShowGuestClaim(false);
+            showGuestToast(t('guest', 'requestedToast'));
+          }}
+          t={t}
+        />
+      )}
+      {guestToast && (
+        <div role="status" style={{
+          position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 'calc(110px + env(safe-area-inset-bottom))',
+          zIndex: 70, padding: '10px 18px', borderRadius: 50, backgroundColor: 'rgba(17,24,39,0.9)', color: '#fff',
+          fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap',
+        }}>
+          {guestToast}
+        </div>
       )}
 
       {room.showSettings && (
