@@ -197,7 +197,9 @@ const ScoreSheet = () => {
       && !window.confirm(t('scoreSheet', 'chipSumConfirm').replace('{sum}', formatChipDelta(result.confirmChipSum)))) {
       return;
     }
-    const { participants } = result;
+    // 경기 수정은 게임방 자리로 보낸다 — 나간 멤버는 회원이 없어 memberId(음수)로는 서버가 찾지 못한다
+    const seatOf = Object.fromEntries(players.map(p => [p.memberId, p.roomMemberId]));
+    const participants = result.participants.map(p => ({ ...p, roomMemberId: seatOf[p.memberId] ?? null }));
     try {
       setIsSubmitting(true);
       const res = editMatchId

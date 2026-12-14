@@ -17,7 +17,7 @@ export const useMatchActions = ({ roomId, page, t }) => {
     navigate(`/score-sheet/${match.boardGameId}`, {
       state: {
         roomId: Number(roomId), gameName: match.gameName,
-        players: match.participants.map(p => ({ memberId: p.memberId, nickname: p.nickname })),
+        players: match.participants.map(p => ({ memberId: p.memberId, nickname: p.nickname, roomMemberId: p.roomMemberId })),
         savedScores, backTo: `/invite/${roomId}`,
         backState: { activeTab: 'matches', matchPage: page },
         ...(readOnly ? { readOnly: true } : { editMatchId: match.matchId }),
