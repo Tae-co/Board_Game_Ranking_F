@@ -3,6 +3,7 @@ import { Share } from '@capacitor/share';
 import { EVENTS, logEvent } from '../api/services/events';
 import { formatChipDelta } from '../utils/chipUtils';
 import { getNickname } from '../auth/storage';
+import { fillCount } from '../utils/fillCount';
 
 /**
  * 게임방 로비의 공유 세 가지(내 순위, 방금 경기 결과, 커뮤니티 초대).
@@ -82,5 +83,25 @@ export const useInviteShare = ({ roomId, gameInfo, roomInfo, isChip, myRank, myR
     );
   };
 
-  return { sharedCopiedKind, shareMyRank, shareMatchResult, shareCommunityInvite };
+  // 게스트 초대: 게스트 이름과 쌓인 판 수를 넣고, 커뮤니티 참가 → 게임방 참가 → 내 기록이 있어요 순서를 적는다.
+  // from = result(저장 직후 배너) | list(게스트 목록). 퍼널 GUEST_ADDED → GUEST_INVITE_TAPPED → 요청 → 승인
+  const shareGuestInvite = (guest, from) => {
+    if (!community?.inviteCode || !guest) return;
+    logEvent(EVENTS.GUEST_INVITE_TAPPED, {
+      roomId: Number(roomId), communityId: community.communityId, props: { guestId: guest.guestId, from },
+    });
+    const roomName = roomInfo?.roomName ?? '';
+    void nativeShare(
+      undefined,
+      fillCount(t('guest', 'shareText')
+        .replaceAll('{name}', guest.name)
+        .replace('{community}', community.name ?? '')
+        .replace('{code}', community.inviteCode)
+        .replace('{room}', roomName), guest.matchCount),
+      'guest_invite',
+      { communityId: community.communityId, props: { source: from } },
+    );
+  };
+
+  return { sharedCopiedKind, shareMyRank, shareMatchResult, shareCommunityInvite, shareGuestInvite };
 };

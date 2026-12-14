@@ -33,6 +33,12 @@ export const EVENTS = Object.freeze({
   // COMPLETED는 마지막 단계(done)에 도착한 때다 — 중간에 나가기는 세지 않는다
   PRACTICE_STARTED: 'PRACTICE_STARTED',
   PRACTICE_COMPLETED: 'PRACTICE_COMPLETED',
+  // 게스트 플레이어 퍼널 (docs/plans/guest-player.md): 추가 → 초대 공유 → 이어받기 요청 → 어드민 승인.
+  // GUEST_INVITE_TAPPED props.from = result(저장 직후 배너) | list(게스트 목록)
+  GUEST_ADDED: 'GUEST_ADDED',
+  GUEST_INVITE_TAPPED: 'GUEST_INVITE_TAPPED',
+  GUEST_CLAIM_REQUESTED: 'GUEST_CLAIM_REQUESTED',
+  GUEST_CLAIMED: 'GUEST_CLAIMED',
 });
 
 // 세션 = 앱이 로드된 한 번, 또는 오래 백그라운드에 있다가 돌아온 뒤(App.jsx).
