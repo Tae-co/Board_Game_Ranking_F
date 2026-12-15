@@ -153,10 +153,8 @@ const Invite = () => {
   const selectedPlayers = useMemo(() => new Set([...rawSelectedPlayers].filter(id => playersById.has(id))),
     [rawSelectedPlayers, playersById]);
 
-  // 인원 제한에는 게스트도 센다. 판에는 멤버가 1명 이상 있어야 한다 (서버도 막는다)
-  const selectedGuestCount = [...selectedPlayers].filter(id => playersById.get(id)?.guest).length;
-  const noMemberSelected = selectedPlayers.size > 0 && selectedGuestCount === selectedPlayers.size;
-  const canStart = selectedPlayers.size >= minPlayers && selectedPlayers.size <= maxPlayers && !noMemberSelected;
+  // 인원 제한에는 게스트도 센다. 게스트끼리만 한 판도 된다 (캔버스 Yuna-GuestPlayer-7)
+  const canStart = selectedPlayers.size >= minPlayers && selectedPlayers.size <= maxPlayers;
   // 매치기록은 시즌 시작일로 거르므로 시즌이 오기 전에 그리면 지난 시즌 경기가 잠깐 보인다.
   const isLoading = activeTab === 'matches' ? (isMatchesLoading || isSeasonLoading) : (membersLoading || isRankingLoading);
 
@@ -169,8 +167,6 @@ const Invite = () => {
   // while the button refuses to act is what left users stuck (see startNeedMore).
   const startLabel = canStart
     ? t('gameSelect', 'startReady').replace('{n}', selectedPlayers.size)
-    : noMemberSelected && !overMax
-      ? t('guest', 'needMember')
     : overMax
       ? t('gameSelect', 'startOverMax')
           .replace('{n}', selectedPlayers.size - maxPlayers)

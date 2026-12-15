@@ -13,7 +13,6 @@ export default {
   loadFailed: '게스트를 불러오지 못했어요',
   retry: '다시 시도',
   aloneHint: '게스트를 고르면 바로 게임을 시작할 수 있어요',
-  needMember: '멤버를 한 명 이상 골라 주세요',
 
   // 추가 시트
   addTitle: '게스트 추가',

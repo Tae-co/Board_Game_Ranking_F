@@ -12,7 +12,6 @@ export default {
   loadFailed: 'Couldn\'t load guests',
   retry: 'Retry',
   aloneHint: 'Pick a guest to start a game right away',
-  needMember: 'Pick at least one member',
 
   addTitle: 'Add guest',
   addDesc: 'Add a friend who hasn\'t signed up by name and record games together',
