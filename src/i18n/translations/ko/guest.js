@@ -7,13 +7,11 @@ export default {
   invite: '초대하기',
   add: '+ 게스트 추가',
   scoreNote: '게스트도 점수가 쌓여 랭킹에 나와요. 친구가 가입해서 이어받으면 점수와 판을 그대로 가져가요',
-  scoreSheetNote: '게스트도 회원처럼 점수가 바뀌어요',
   emptyTitle: '아직 게스트가 없어요',
   emptyDesc: '친구가 가입 전이어도 이름만 적고 바로 기록할 수 있어요',
   loadFailed: '게스트를 불러오지 못했어요',
   retry: '다시 시도',
   aloneHint: '게스트를 고르면 바로 게임을 시작할 수 있어요',
-  needMember: '멤버를 한 명 이상 골라 주세요',
 
   // 추가 시트
   addTitle: '게스트 추가',

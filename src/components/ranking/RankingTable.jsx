@@ -178,7 +178,8 @@ const RankingTable = ({ pagedRankings, page, setPage, totalPages, myUserId, isHo
               </button>
             )}
             <span style={{ fontSize: 14, fontWeight: 700, color: chip && !isUnranked ? chipDeltaColor(rank.rating) : 'var(--th-primary)', flexShrink: 0 }}>
-              {isUnranked ? '—' : chip ? formatChipDelta(rank.rating) : Math.round(rank.rating).toLocaleString()}
+              {/* 첫 판 전에는 시작 점수 500. 칩 게임은 시작이 없으니 — (캔버스 Yuna-GuestPlayer-3~6) */}
+              {isUnranked ? (chip ? '—' : '500') : chip ? formatChipDelta(rank.rating) : Math.round(rank.rating).toLocaleString()}
             </span>
           </div>
         );
