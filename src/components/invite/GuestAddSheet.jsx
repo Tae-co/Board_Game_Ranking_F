@@ -59,10 +59,10 @@ const isValidName = (name) => name.length >= NAME_MIN && name.length <= NAME_MAX
 const GuestAddSheet = ({ onClose, onAdd, busy, t }) => {
   const inputRef = useRef(null);
   const [name, setName] = useState('');
-  const [error, setError] = useState(null); // 'nameTaken' | 'nameInvalid' | 'saveFailed'
+  const [error, setError] = useState(null); // 'nameTaken' | 'nameIsMember' | 'nameInvalid' | 'saveFailed'
   const trimmed = name.trim();
   const showInvalid = trimmed.length > 0 && !isValidName(trimmed);
-  const disabled = busy || !isValidName(trimmed) || error === 'nameTaken';
+  const disabled = busy || !isValidName(trimmed) || error === 'nameTaken' || error === 'nameIsMember';
 
   const submit = async () => {
     if (disabled) return;
@@ -70,7 +70,9 @@ const GuestAddSheet = ({ onClose, onAdd, busy, t }) => {
       await onAdd(trimmed);
     } catch (err) {
       const code = err?.response?.data?.code;
-      setError(code === 'GUEST_NAME_TAKEN' ? 'nameTaken' : code === 'GUEST_NAME_INVALID' ? 'nameInvalid' : 'saveFailed');
+      setError(code === 'GUEST_NAME_TAKEN' ? 'nameTaken'
+        : code === 'GUEST_NAME_IS_MEMBER' ? 'nameIsMember'
+          : code === 'GUEST_NAME_INVALID' ? 'nameInvalid' : 'saveFailed');
     }
   };
 

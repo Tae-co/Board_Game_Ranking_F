@@ -199,8 +199,13 @@ export const buildParticipants = ({
     };
   }
 
-  const placements = rankByScore(players, totals, lowestWins);
   const allCats = getAllCategories(schema);
+  // 아무 칸도 안 채우고 누르면 전원 0점 공동 1등으로 기록돼 점수가 바로 움직인다. 0을 직접 쓴 칸은 입력으로 본다
+  const entered = (v) => v !== undefined && v !== null && v !== '' && v !== false;
+  if (!allCats.some(cat => players.some(p => entered(scores[cat.key]?.[p.memberId])))) {
+    return { error: 'scoresRequired' };
+  }
+  const placements = rankByScore(players, totals, lowestWins);
   return {
     participants: players.map(p => ({
       memberId: p.memberId,
