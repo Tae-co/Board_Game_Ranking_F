@@ -103,6 +103,12 @@ describe('연습 가짜 서버', () => {
     expect(await call('GET', '/games/1')).toBeNull();
   });
 
+  it('연습 시작·완료 이벤트만 실제 서버로 보내고 나머지 이벤트는 버린다', async () => {
+    expect(await call('POST', '/events', { eventName: 'PRACTICE_STARTED' })).toBeNull();
+    expect(await call('POST', '/events', { eventName: 'PRACTICE_COMPLETED' })).toBeNull();
+    expect(await call('POST', '/events', { eventName: 'MATCH_SUBMITTED' })).not.toBeNull();
+  });
+
   it('연습에 없는 저장 요청은 409로 막는다', async () => {
     await setUpRoom();
     await expect(call('PATCH', '/communities/900000001', { name: 'x' })).rejects.toMatchObject({ practiceStatus: 409 });

@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MessageSquareText } from "lucide-react";
 import NavAvatar from '../components/NavAvatar';
+import FeedbackModal from '../components/shared/FeedbackModal';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createMatch, updateMatch } from '../api/services/matches';
 import { EVENTS, logEvent } from '../api/services/events';
@@ -45,6 +46,11 @@ const ScoreSheet = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [scienceModal, setScienceModal] = useState(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const openFeedback = () => {
+    logEvent(EVENTS.SCORE_SHEET_FEEDBACK_OPENED, { boardGameId, roomId });
+    setShowFeedback(true);
+  };
   const [duelWinnerId, setDuelWinnerId] = useState(() => {
     if (!savedScores?.won) return null;
     const entry = Object.entries(savedScores.won).find(([, v]) => v === true);
@@ -191,7 +197,9 @@ const ScoreSheet = () => {
       && !window.confirm(t('scoreSheet', 'chipSumConfirm').replace('{sum}', formatChipDelta(result.confirmChipSum)))) {
       return;
     }
-    const { participants } = result;
+    // 경기 수정은 게임방 자리로 보낸다 — 나간 멤버는 회원이 없어 memberId(음수)로는 서버가 찾지 못한다
+    const seatOf = Object.fromEntries(players.map(p => [p.memberId, p.roomMemberId]));
+    const participants = result.participants.map(p => ({ ...p, roomMemberId: seatOf[p.memberId] ?? null }));
     try {
       setIsSubmitting(true);
       const res = editMatchId
@@ -209,6 +217,11 @@ const ScoreSheet = () => {
         // 종료 시각이 지난 시즌은 경기 등록 직전에 서버가 넘긴다 — 헤더와 지난 시즌 목록을 다시 받는다
         queryClient.invalidateQueries({ queryKey: ['currentSeason'] }),
         queryClient.invalidateQueries({ queryKey: ['roomSeasons'] }),
+        // 게스트 판 수 (목록과 이어받기 요청 카드 둘 다 보여 준다)
+        queryClient.invalidateQueries({ queryKey: ['guests', String(roomId)] }),
+        queryClient.invalidateQueries({ queryKey: ['guests', Number(roomId)] }),
+        queryClient.invalidateQueries({ queryKey: ['guestClaims', String(roomId)] }),
+        queryClient.invalidateQueries({ queryKey: ['guestClaims', Number(roomId)] }),
       ]);
       practice.advance('score', 'viewRanking');
       navigate(`/invite/${roomId}`, { state: { matchResult: res }, replace: true });
@@ -270,6 +283,17 @@ const ScoreSheet = () => {
           <ArrowLeft size={22} />
         </button>
         <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: "var(--th-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{currentSchema.name}</span>
+        {/* 연습 모드에서는 숨긴다 — 튜토리얼 흐름을 벗어나게 하지 않도록 */}
+        {!practice.active && (
+          <button
+            onClick={openFeedback}
+            aria-label={t('scoreSheet', 'feedbackButtonLabel')}
+            className="bg-transparent active:bg-black/10"
+            style={{ width: 36, height: 36, borderRadius: 10, border: "none", cursor: "pointer", color: "var(--th-text-sub)", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
+          >
+            <MessageSquareText size={22} />
+          </button>
+        )}
         <NavAvatar />
       </div>
 
@@ -388,6 +412,14 @@ const ScoreSheet = () => {
       {/* Bottom Fixed Button */}
       {!readOnly && !previewMode && (
         <SubmitBar onSubmit={handleSubmit} isSubmitting={isSubmitting} isEdit={!!editMatchId} highlight={inPractice} t={t} />
+      )}
+
+      {showFeedback && (
+        <FeedbackModal
+          context={{ gameName: currentSchema.name, boardGameId }}
+          onSent={(type) => logEvent(EVENTS.SCORE_SHEET_FEEDBACK_SENT, { boardGameId, roomId, props: { type } })}
+          onClose={() => setShowFeedback(false)}
+        />
       )}
 
       {/* 과학 모달 */}

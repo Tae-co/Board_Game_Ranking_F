@@ -5,6 +5,8 @@ import { V } from '../../utils/cssUtils';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { formatChipDelta, chipDeltaColor } from '../../utils/chipUtils';
 import ExampleBadge from '../practice/ExampleBadge';
+import { GuestAvatar, GuestTag } from '../invite/GuestSection';
+import { fillCount } from '../../utils/fillCount';
 
 // championIds = 직전 시즌 1위들(동점 가능). 금관은 1등만 붙인다 — 2·3등까지 달면
 // 테이블이 배지 밭이 되어 정작 현재 순위가 안 읽힌다 (기획 §4).
@@ -16,7 +18,7 @@ const avgPlace = (counts) => {
   return (counts.reduce((sum, c, i) => sum + c * (i + 1), 0) / total).toFixed(1);
 };
 
-const RankingTable = ({ pagedRankings, page, setPage, totalPages, myUserId, isHost, onEditRating, PAGE_SIZE, selectedPlayers, onToggle, highlightMemberId, nudge, championIds, scoreLabel = 'RATING', showAvgPlace = false, chip = false, exampleMemberIds }) => {
+const RankingTable = ({ pagedRankings, page, setPage, totalPages, myUserId, isHost, onEditRating, PAGE_SIZE, selectedPlayers, onToggle, highlightMemberId, nudge, championIds, scoreLabel = 'RATING', showAvgPlace = false, chip = false, exampleMemberIds, onInviteGuest }) => {
   const { t } = useLanguage();
   const touchStartX = useRef(null);
   // 순위 분포 칸 수를 표 전체에서 맞춘다. 4인전 방이면 모든 행이 1~4등을 같은 자리에 보여준다
@@ -98,7 +100,9 @@ const RankingTable = ({ pagedRankings, page, setPage, totalPages, myUserId, isHo
             <div style={{ width: 24, fontSize: 12, fontWeight: 700, color: isMe || isSelected ? 'var(--th-primary)' : V('--th-text-sub'), textAlign: 'center' }}>
               {isUnranked ? '—' : rankNum}
             </div>
-            <InitialAvatar nickname={rank.nickname} profileImage={rank.profileImage} size={28} fontSize={11} />
+            {rank.guest
+              ? <GuestAvatar name={rank.nickname} />
+              : <InitialAvatar nickname={rank.nickname} profileImage={rank.profileImage} size={28} fontSize={11} />}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: isMe || isSelected ? 700 : 500, color: isMe || isSelected ? 'var(--th-primary)' : V('--th-text'), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -106,8 +110,12 @@ const RankingTable = ({ pagedRankings, page, setPage, totalPages, myUserId, isHo
                   {rank.nickname}
                 </div>
                 {exampleMemberIds?.includes(rank.memberId) && <ExampleBadge t={t} />}
+                {rank.guest && <GuestTag t={t} style={{ marginLeft: 0 }} />}
               </div>
-              {isUnranked ? (
+              {/* 게임방 로비는 게스트에 쌓인 판 수(matchCount)를 붙여 준다 — 등수 분포 대신 N판 */}
+              {rank.guest && rank.matchCount != null ? (
+                <div style={{ fontSize: 10, color: V('--th-text-sub') }}>{fillCount(t('guest', 'matchCount'), rank.matchCount)}</div>
+              ) : isUnranked ? (
                 <div style={{ fontSize: 10, color: V('--th-text-sub'), fontWeight: 600, letterSpacing: '0.05em' }}>{t('ranking', 'unranked')}</div>
               ) : chip ? (rank.winCount > 0 || rank.loseCount > 0) && (
                 // 칩 게임: 등수 분포 대신 우승·패배만
@@ -150,7 +158,18 @@ const RankingTable = ({ pagedRankings, page, setPage, totalPages, myUserId, isHo
               ) : null}
             </div>
             {/* 서버는 경기 기록이 있으면 LP 수정을 막는다 (SCORE_LOCKED_BY_MATCHES). 누를 수 없는 연필은 숨긴다 */}
-            {isHost && !isUnranked && onEditRating && !rank.playCount && (
+            {rank.guest && onInviteGuest && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onInviteGuest(rank); }}
+                style={{
+                  fontSize: 11, fontWeight: 700, color: V('--th-primary'), background: 'none',
+                  border: `1px solid var(--th-primary)`, borderRadius: 8, padding: '5px 9px', cursor: 'pointer', flexShrink: 0,
+                }}
+              >
+                {t('guest', 'invite')}
+              </button>
+            )}
+            {isHost && !isUnranked && !rank.guest && onEditRating && !rank.playCount && (
               <button
                 onClick={(e) => { e.stopPropagation(); onEditRating(rank); }}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, flexShrink: 0 }}
@@ -159,7 +178,8 @@ const RankingTable = ({ pagedRankings, page, setPage, totalPages, myUserId, isHo
               </button>
             )}
             <span style={{ fontSize: 14, fontWeight: 700, color: chip && !isUnranked ? chipDeltaColor(rank.rating) : 'var(--th-primary)', flexShrink: 0 }}>
-              {isUnranked ? '—' : chip ? formatChipDelta(rank.rating) : Math.round(rank.rating).toLocaleString()}
+              {/* 첫 판 전에는 시작 점수 500. 칩 게임은 시작이 없으니 — (캔버스 Yuna-GuestPlayer-3~6) */}
+              {isUnranked ? (chip ? '—' : '500') : chip ? formatChipDelta(rank.rating) : Math.round(rank.rating).toLocaleString()}
             </span>
           </div>
         );

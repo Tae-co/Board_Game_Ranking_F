@@ -8,6 +8,7 @@ import { PracticeActions } from './practiceActions';
 import { reset as resetPracticeServer } from './practiceServer';
 import { clearPracticeMemory, notifySelectedCommunityUpdated } from '../utils/storage';
 import { AUTH_CHANGED_EVENT, getAuthUserId } from '../auth/storage';
+import { EVENTS, logEvent } from '../api/services/events';
 import PracticeExitModal from '../components/practice/PracticeExitModal';
 import PracticeBlockedToast from '../components/practice/PracticeBlockedToast';
 
@@ -39,13 +40,16 @@ export const PracticeProvider = ({ children }) => {
       start: () => {
         wipe();
         setPracticeState({ active: true, step: 'createCommunity', userId: getAuthUserId() });
+        logEvent(EVENTS.PRACTICE_STARTED);
         notifySelectedCommunityUpdated();
         navigate('/create-community');
       },
       // 지금 단계에서 보여 준 버튼을 눌렀을 때만 넘어간다
       advance: (from, to) => {
         const { active, step } = getPracticeState();
-        if (active && step === from) setPracticeState({ step: to });
+        if (!active || step !== from) return;
+        setPracticeState({ step: to });
+        if (to === 'done') logEvent(EVENTS.PRACTICE_COMPLETED);
       },
       // 헤더 뒤로 가기: 연습 중이면 바로 나가지 않고 종료 확인, 아니면 원래 동작
       back: (fn) => (getPracticeState().active ? () => setExitOpen(true) : fn),

@@ -61,6 +61,9 @@ export default {
   endsOn: 'Ends {date}',
   editSeason: 'Edit season',
   seasonSaveFailed: 'Could not save the season. Please try again.',
+  seasonNameRequired: 'Enter a season name',
+  seasonEndRequired: 'Pick an end date',
+  seasonEndTooEarly: 'You can pick from tomorrow',
 
   // ── 모임 현황 (전체 기간) ──
   allTimeLabel: 'All Time',

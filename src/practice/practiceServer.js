@@ -351,19 +351,24 @@ const routes = [
     };
   }],
 
-  // 계측은 연습에서 남기지 않는다
+  // 계측은 연습에서 남기지 않는다 (연습 시작·완료만 isPassthrough로 실제 서버에 간다)
   ['POST', /^\/events$/, () => null],
 ];
 
+// 연습 가이드를 쓴 사람을 세는 이벤트. 연습 중에도 실제 서버에 남긴다
+const PRACTICE_EVENTS = new Set(['PRACTICE_STARTED', 'PRACTICE_COMPLETED']);
+
 // 게임 목록·점수판은 실제 서버에서 읽는다 (읽기만 하고 바꾸지 않는다)
-export const isPassthrough = (method, path) => method === 'GET' && /^\/games(\/\d+)?$/.test(path);
+export const isPassthrough = (method, path, body) =>
+  (method === 'GET' && /^\/games(\/\d+)?$/.test(path))
+  || (method === 'POST' && path === '/events' && PRACTICE_EVENTS.has(body?.eventName));
 
 /**
  * 요청 하나를 처리한다. 실제 서버로 보내야 하는 요청이면 null을 돌려준다.
  * 저장하는 요청 중 연습에 없는 것(사진 올리기, 설정 저장 등)은 409로 막는다.
  */
 export const handlePracticeRequest = async ({ method, path, params = {}, body }, ctx) => {
-  if (isPassthrough(method, path)) return null;
+  if (isPassthrough(method, path, body)) return null;
   const route = routes.find(([m, re]) => m === method && re.test(path));
   if (!route) fail(409, ctx.blockedMessage);
   const needsRoom = /^\/(rooms\/\d+|matches)/.test(path);

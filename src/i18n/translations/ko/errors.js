@@ -9,6 +9,7 @@ export default {
   ACCOUNT_NOT_FOUND: '존재하지 않는 회원입니다.',
 
   COMMUNITY_NOT_FOUND: '존재하지 않는 커뮤니티입니다.',
+  COMMUNITY_NAME_REQUIRED: '커뮤니티 이름을 입력해주세요.',
   INVALID_INVITE_CODE: '유효하지 않은 초대 코드입니다.',
   NOT_COMMUNITY_MEMBER: '이 커뮤니티의 멤버가 아닙니다.',
   COMMUNITY_ADMIN_ONLY_EDIT: '커뮤니티 어드민만 수정할 수 있습니다.',

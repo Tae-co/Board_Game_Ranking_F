@@ -15,14 +15,30 @@ export const EVENTS = Object.freeze({
   GROUP_LOBBY_OPENED: 'GROUP_LOBBY_OPENED',
   SCORE_SHEET_OPENED: 'SCORE_SHEET_OPENED',
   MATCH_SUBMITTED: 'MATCH_SUBMITTED',
+  // 게임방 화면 당겨서 새로고침. props.tab = group|matches|season
+  ROOM_PULL_REFRESHED: 'ROOM_PULL_REFRESHED',
   CUSTOM_GAME_CREATED: 'CUSTOM_GAME_CREATED',
   INVITE_SHARED: 'INVITE_SHARED',
   INVITE_LANDING_OPENED: 'INVITE_LANDING_OPENED',
+  // props.launch = cold | resume(30분 이상 백그라운드 뒤 복귀)
   APP_OPENED: 'APP_OPENED',
   // 시즌제 (plan-season-reset §10). SEASON_ROLLED_OVER는 서버만 남긴다 —
   // 프론트가 관측할 수 없는 사건이고, 리셋 지표의 분모라 위조되면 안 된다.
   SEASON_RESULT_OPENED: 'SEASON_RESULT_OPENED',
   SEASON_PAST_VIEWED: 'SEASON_PAST_VIEWED',
+  // 점수판 헤더 의견 버튼. SENT는 메일 앱을 연 시점이다 — 실제 발송 여부는 앱이 모른다
+  SCORE_SHEET_FEEDBACK_OPENED: 'SCORE_SHEET_FEEDBACK_OPENED',
+  SCORE_SHEET_FEEDBACK_SENT: 'SCORE_SHEET_FEEDBACK_SENT',
+  // 연습 가이드. 연습 중 다른 이벤트는 가짜 서버가 버리고 이 둘만 실제 서버로 간다 (practiceServer isPassthrough).
+  // COMPLETED는 마지막 단계(done)에 도착한 때다 — 중간에 나가기는 세지 않는다
+  PRACTICE_STARTED: 'PRACTICE_STARTED',
+  PRACTICE_COMPLETED: 'PRACTICE_COMPLETED',
+  // 게스트 플레이어 퍼널 (docs/plans/guest-player.md): 추가 → 초대 공유 → 이어받기 요청 → 어드민 승인.
+  // GUEST_INVITE_TAPPED props.from = result(저장 직후 배너) | list(게스트 목록)
+  GUEST_ADDED: 'GUEST_ADDED',
+  GUEST_INVITE_TAPPED: 'GUEST_INVITE_TAPPED',
+  GUEST_CLAIM_REQUESTED: 'GUEST_CLAIM_REQUESTED',
+  GUEST_CLAIMED: 'GUEST_CLAIMED',
 });
 
 // 세션 = 앱이 로드된 한 번, 또는 오래 백그라운드에 있다가 돌아온 뒤(App.jsx).
@@ -49,6 +65,8 @@ const isDuplicate = (key) => {
 // 네이티브 빌드 버전. 웹에서는 getInfo가 없어 null로 남는다.
 let appVersion = null;
 CapApp.getInfo().then(info => { appVersion = info.version; }).catch(() => {});
+
+export const getAppVersion = () => appVersion;
 
 /**
  * 행동 이벤트 기록. 계측은 제품 기능이 아니므로 응답을 기다리지 않고,
