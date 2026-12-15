@@ -71,6 +71,7 @@ export default {
   draw: '무승부',
   loss: '패배',
   outcomeRequired: '모든 플레이어의 승·무·패를 선택해주세요.',
+  scoresRequired: '점수를 입력해주세요. 아무것도 안 쓰면 모두 공동 1등으로 기록돼요.',
   loadFailed: '점수판을 불러오지 못했어요.',
   loadFailedDesc: '네트워크 상태를 확인하고 다시 시도해주세요.',
   retry: '다시 시도',

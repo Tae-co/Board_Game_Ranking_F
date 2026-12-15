@@ -73,6 +73,16 @@ describe('buildParticipants', () => {
     expect(parsed(res, 2).longest_road).toBe(true);
   });
 
+  it('점수 칸을 하나도 안 채우면 오류 — 빈 칸·체크 안 함은 입력이 아니고, 직접 쓴 0은 입력', () => {
+    const empty = { settlement: { 1: '', 2: '' }, longest_road: { 1: false, 2: false } };
+    expect(buildParticipants({ ...base, schema: SCORE_SCHEMAS[1], players: P(1, 2), scores: empty }))
+      .toEqual({ error: 'scoresRequired' });
+    expect(buildParticipants({ ...base, schema: SCORE_SCHEMAS[1], players: P(1, 2), scores: {} }))
+      .toEqual({ error: 'scoresRequired' });
+    const zero = { settlement: { 1: '0' } };
+    expect(buildParticipants({ ...base, schema: SCORE_SCHEMAS[1], players: P(1, 2), scores: zero }).participants).toHaveLength(2);
+  });
+
   it('조건 승리(conditional): 승자 1등·나머지 2등, 승리 조건 저장', () => {
     const schema = { type: 'conditional', categories: [] };
     expect(buildParticipants({ ...base, schema, players: P(1, 2) })).toEqual({ error: 'winnerRequired' });

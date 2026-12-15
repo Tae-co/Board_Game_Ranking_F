@@ -22,6 +22,7 @@ export default {
   addButton: 'Add and select',
   adding: 'Adding...',
   nameTaken: 'This guest is already in this game room. Pick them from the list',
+  nameIsMember: 'A member of this game room already has this name. Try another one',
   nameInvalid: '2-20 chars, letters, numbers and emoji only',
   saveFailed: 'Couldn\'t save. Please tap again',
 

@@ -24,6 +24,7 @@ export default {
   addButton: '추가하고 선택',
   adding: '추가하는 중...',
   nameTaken: '이 게임방에 이미 있는 게스트예요. 목록에서 골라 주세요',
+  nameIsMember: '이 게임방 멤버와 같은 이름이에요. 다른 이름을 써 주세요',
   nameInvalid: '2~20자, 한글·영문·숫자·이모지만 쓸 수 있어요',
   saveFailed: '저장하지 못했어요. 다시 눌러 주세요',
 

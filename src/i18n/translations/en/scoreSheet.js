@@ -71,6 +71,7 @@ export default {
   draw: 'Draw',
   loss: 'Loss',
   outcomeRequired: 'Pick win, draw, or loss for every player.',
+  scoresRequired: 'Enter the scores. With nothing filled in, everyone is recorded as tied for 1st.',
   loadFailed: "Couldn't load the score sheet.",
   loadFailedDesc: 'Check your connection and try again.',
   retry: 'Retry',

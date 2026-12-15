@@ -19,7 +19,6 @@ const Login = () => {
   const location = useLocation();
   const { lang, setLang, t } = useLanguage();
   const [sessionExpired] = useState(consumeSessionExpired);
-  const googleAuthUrl = `${import.meta.env.VITE_API_URL}/auth/google`;
   const googleNativeAuthUrl = 'https://meeple-production.up.railway.app/api/auth/google/native/login';
 
   const saveLoginData = (data) => {
