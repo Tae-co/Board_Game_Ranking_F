@@ -8,6 +8,7 @@ export default {
   ACCOUNT_NOT_FOUND: 'This account doesn’t exist.',
 
   COMMUNITY_NOT_FOUND: 'This community doesn’t exist.',
+  COMMUNITY_NAME_REQUIRED: 'Please enter a community name.',
   INVALID_INVITE_CODE: 'Invalid invite code.',
   NOT_COMMUNITY_MEMBER: 'You’re not a member of this community.',
   COMMUNITY_ADMIN_ONLY_EDIT: 'Only community admins can edit this.',
