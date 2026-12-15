@@ -6,7 +6,6 @@ export default {
   invite: 'Invite',
   add: '+ Add guest',
   scoreNote: 'Guests earn scores and show up in the ranking too. When a friend joins and takes over, they keep the score and games',
-  scoreSheetNote: 'Guests\' scores change just like members\'',
   emptyTitle: 'No guests yet',
   emptyDesc: 'Friends who haven\'t signed up can still play. Just add their name',
   loadFailed: 'Couldn\'t load guests',

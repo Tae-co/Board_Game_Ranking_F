@@ -7,7 +7,6 @@ export default {
   invite: '초대하기',
   add: '+ 게스트 추가',
   scoreNote: '게스트도 점수가 쌓여 랭킹에 나와요. 친구가 가입해서 이어받으면 점수와 판을 그대로 가져가요',
-  scoreSheetNote: '게스트도 회원처럼 점수가 바뀌어요',
   emptyTitle: '아직 게스트가 없어요',
   emptyDesc: '친구가 가입 전이어도 이름만 적고 바로 기록할 수 있어요',
   loadFailed: '게스트를 불러오지 못했어요',
