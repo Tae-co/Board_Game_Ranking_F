@@ -16,12 +16,15 @@ import SubmitBar from '../scoreSheets/components/SubmitBar';
 import { getAllCategories } from '../scoreSheets/shared/scoreUtils';
 import { ScienceModal } from '../scoreSheets/shared/ScoreCell';
 import WinnerBanner from '../scoreSheets/shared/WinnerBanner';
+import TieBreakBox from '../scoreSheets/shared/TieBreakBox';
+import { tieWinNote } from '../scoreSheets/shared/tieBreak';
 import RankInputTable from '../scoreSheets/components/RankInputTable';
 import WinDrawLossTable, { OUTCOME_TIER } from '../scoreSheets/components/WinDrawLossTable';
 import ChipTable from '../scoreSheets/components/ChipTable';
 import ChipCountTable from '../scoreSheets/components/ChipCountTable';
 import { buyInResults, chipModeOf, chipDenominationsOf, chipCountTotal, formatChipDelta } from '../utils/chipUtils';
-import { buildParticipants, computeTotals } from '../scoreSheets/submitPayload';
+import { buildParticipants, computeTotals, rankByScore, tiebreaksOf } from '../scoreSheets/submitPayload';
+import { V } from '../utils/cssUtils';
 import { usePractice } from '../practice/usePractice';
 import PracticeBand from '../components/practice/PracticeBand';
 import CoachNote from '../components/practice/CoachNote';
@@ -171,15 +174,22 @@ const ScoreSheet = () => {
     [scores, players, currentSchema, roundTotals],
   );
 
+  // 동점 판정(지폐 장수 등)이 있는 게임은 그 값까지 넣은 순위로 1위를 고른다
+  const tiebreaks = useMemo(() => tiebreaksOf(currentSchema, scores), [currentSchema, scores]);
+
   // lowestWins(루미큐브)는 낮은 점수가 1위
   const winnerId = useMemo(() => {
     if (!players.length) return null;
+    if (tiebreaks.length) {
+      const placements = rankByScore(players, totals, lowestWins, tiebreaks);
+      return players.find(p => placements[p.memberId] === 1)?.memberId;
+    }
     return players.reduce((a, b) => {
       const sa = totals[a.memberId] ?? 0;
       const sb = totals[b.memberId] ?? 0;
       return lowestWins ? (sa <= sb ? a : b) : (sa >= sb ? a : b);
     }, players[0])?.memberId;
-  }, [totals, players, lowestWins]);
+  }, [totals, players, lowestWins, tiebreaks]);
 
   const handleSubmit = async () => {
     const result = buildParticipants({
@@ -273,6 +283,9 @@ const ScoreSheet = () => {
 
   const TableComponent = currentSchema?.TableComponent;
   const winnerNickname = players.find(p => p.memberId === winnerId)?.nickname;
+  const tieNote = tiebreaks.length ? tieWinNote(winnerId, players, totals, tiebreaks, lang) : null;
+  const endNotice = currentSchema.endNotice?.(players, totals, t);
+  const hint = lang === 'en' && currentSchema.hintEn ? currentSchema.hintEn : currentSchema.hint;
 
   return (
     <div style={{ fontFamily: "'Pretendard', sans-serif", background: "var(--th-bg)", minHeight: "100vh", paddingBottom: 'calc(100px + env(safe-area-inset-bottom))', maxWidth: '375px', margin: '0 auto' }}>
@@ -385,6 +398,23 @@ const ScoreSheet = () => {
         )}
       </div>
 
+      {/* 점수판 아래 안내 (스키마 hint) */}
+      {hint && (
+        <div style={{ margin: '10px 20px 0', fontSize: 12, color: V('--th-text-sub'), lineHeight: 1.5, whiteSpace: 'pre-line' }}>{hint}</div>
+      )}
+
+      {tiebreaks.length > 0 && (
+        <TieBreakBox tiebreaks={tiebreaks} players={players} totals={totals} scores={scores} handleChange={handleChange} t={t} lang={lang} readOnly={readOnly} />
+      )}
+
+      {/* 게임 끝 안내 (예: 젝스님트 66점 도달) */}
+      {endNotice && (
+        <div style={{ margin: '12px 16px 0', padding: '12px 14px', borderRadius: 12, background: `rgba(${V('--th-primary-rgb')}, 0.08)`, fontSize: 13, fontWeight: 700, color: V('--th-text') }}>
+          {endNotice.title}
+          <div style={{ fontSize: 12, fontWeight: 500, color: V('--th-text-sub'), marginTop: 2 }}>{endNotice.desc}</div>
+        </div>
+      )}
+
       {!isChip && <WinnerBanner
         schema={currentSchema}
         duelWinnerId={duelWinnerId}
@@ -394,6 +424,7 @@ const ScoreSheet = () => {
         totals={totals}
         winnerId={winnerId}
         winnerNickname={winnerNickname}
+        tieNote={tieNote}
         scores={scores}
         t={t}
         lang={lang}

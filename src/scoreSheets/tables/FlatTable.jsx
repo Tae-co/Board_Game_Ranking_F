@@ -1,6 +1,15 @@
 import ScoreCell from '../shared/ScoreCell';
 import TotalRow from '../shared/TotalRow';
 import { cl } from '../shared/scoreUtils';
+import { categoryValue } from '../submitPayload';
+import { V } from '../../utils/cssUtils';
+
+// 자동 계산 칸(derived) — 입력하지 않고 값만 보여 준다. 0이면 흐리게
+const DerivedCell = ({ cat, value }) => (
+  <div style={{ height: 44, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 800, color: value > 0 ? cat.color : V('--th-text-sub') }}>
+    {value > 0 ? `+${value}` : 0}
+  </div>
+);
 
 const FlatTable = ({ schema, players, scores, totals, winnerId, handleChange, setScienceModal, t, lang, readOnly }) => (
   <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 280 }}>
@@ -21,10 +30,18 @@ const FlatTable = ({ schema, players, scores, totals, winnerId, handleChange, se
             <span style={{ marginRight: 3 }}>{cat.icon}</span>
             <span style={{ color: cat.color }}>{cl(cat, lang)}</span>
             {cat.negative && !cat.allowNegative && <span style={{ fontSize: 9, color: "#ef4444", marginLeft: 2 }}>({t('scoreSheet', 'negative')})</span>}
+            {cat.note && <div style={{ fontSize: 9, color: V('--th-text-sub'), marginTop: 2, fontWeight: 600 }}>{lang === 'en' && cat.noteEn ? cat.noteEn : cat.note}</div>}
           </td>
           {players.map(p => (
             <td key={p.memberId} style={{ padding: "4px 4px", textAlign: "center", borderBottom: "1px solid var(--th-border)" }}>
-              <ScoreCell cat={cat} memberId={p.memberId} value={scores[cat.key]?.[p.memberId]} onChange={handleChange} onOpenScience={(id) => setScienceModal({ memberId: id })} readOnly={readOnly} />
+              {cat.derived
+                ? <DerivedCell cat={cat} value={categoryValue(cat, scores, p.memberId)} />
+                : <ScoreCell cat={cat} memberId={p.memberId} value={scores[cat.key]?.[p.memberId]} onChange={handleChange} onOpenScience={(id) => setScienceModal({ memberId: id })} readOnly={readOnly} />}
+              {cat.perPoint && (
+                <div style={{ fontSize: 11, fontWeight: 700, color: V('--th-text-sub'), marginTop: 2 }}>
+                  {t('scoreSheet', 'perPointResult').replace('{n}', categoryValue(cat, scores, p.memberId))}
+                </div>
+              )}
             </td>
           ))}
         </tr>

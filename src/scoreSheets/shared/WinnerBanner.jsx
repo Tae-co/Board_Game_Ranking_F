@@ -2,7 +2,7 @@ import { cl } from './scoreUtils';
 
 const TEAM_LABELS = [null, 'A', 'B', 'C', 'D'];
 
-const WinnerBanner = ({ schema, duelWinnerId, duelFellowshipId, duelWinCondition, players, totals, winnerId, winnerNickname, scores, t, lang }) => {
+const WinnerBanner = ({ schema, duelWinnerId, duelFellowshipId, duelWinCondition, players, totals, winnerId, winnerNickname, tieNote, scores, t, lang }) => {
   if (schema?.type === 'duel') {
     if (!duelWinnerId) return null;
     const fellowshipPlayer = players.find(p => p.memberId === duelFellowshipId) || players[0];
@@ -104,7 +104,11 @@ const WinnerBanner = ({ schema, duelWinnerId, duelFellowshipId, duelWinCondition
       </div>
       <div>
         <div style={{ fontWeight: 900, fontSize: 18, color: '#fff' }}>{`${winnerNickname} ${t('scoreSheet', 'victory')}`}</div>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>{`${totals[winnerId]}${t('scoreSheet', 'firstPlace')}`}</div>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>
+          {tieNote
+            ? t('scoreSheet', 'tieBreakFirstPlace').replace('{score}', totals[winnerId]).replace('{note}', tieNote)
+            : `${totals[winnerId]}${t('scoreSheet', 'firstPlace')}`}
+        </div>
       </div>
     </div>
   );

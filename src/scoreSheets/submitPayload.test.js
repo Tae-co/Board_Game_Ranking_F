@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { buildParticipants, computeTotals, rankByScore } from './submitPayload';
+import { buildParticipants, computeTotals, rankByScore, tiebreaksOf } from './submitPayload';
+import { sumRounds } from './schemas/sixnimmt';
+import { stillTied, tieWinNote } from './shared/tieBreak';
 import { SCORE_SCHEMAS } from './schemas/index';
 
 const P = (...ids) => ids.map(id => ({ memberId: id, nickname: `p${id}` }));
@@ -170,5 +172,85 @@ describe('buildParticipants', () => {
     for (const id of [14, 19]) {
       expect(buildParticipants({ ...base, schema: SCORE_SCHEMAS[id], players: P(1, 2) })).toEqual({ error: 'selectWinLoss' });
     }
+  });
+});
+
+// ── 2026-12 새 점수판 5종 — 조사 파일(docs/reference/boardgames/*.md) 예시 점수 그대로 ──
+describe('새 점수판 5종', () => {
+  const run = (id, scores, extra = {}) => buildParticipants({ ...base, schema: SCORE_SCHEMAS[id], players: P(1, 2, 3), scores, ...extra });
+  const col = (a, b, c) => ({ 1: String(a), 2: String(b), 3: String(c) });
+
+  it('요트 다이스: 상단 63점 이상이면 보너스 35 자동 (232 / 218 / 203)', () => {
+    const scores = { upper: col(65, 58, 70), lower: col(132, 160, 98) };
+    expect(computeTotals({ schema: SCORE_SCHEMAS[22], players: P(1, 2, 3), scores })).toEqual({ 1: 232, 2: 218, 3: 203 });
+    expect(placements(run(22, scores))).toEqual({ 1: 1, 2: 2, 3: 3 });
+    expect(parsed(run(22, scores), 1).bonus).toBe(35);
+  });
+  it('요트 다이스: 62점은 보너스 없음, 63점은 있음', () => {
+    const scores = { upper: col(62, 63, 0), lower: col(0, 0, 0) };
+    expect(computeTotals({ schema: SCORE_SCHEMAS[22], players: P(1, 2, 3), scores })).toEqual({ 1: 62, 2: 98, 3: 0 });
+  });
+
+  it('라스베가스: 금액 동점이면 지폐 장수 많은 사람이 앞선다', () => {
+    const scores = { money: col(42, 42, 29), tb_banknotes: { 1: '6', 2: '5' } };
+    const res = run(23, scores);
+    expect(placements(res)).toEqual({ 1: 1, 2: 2, 3: 3 });
+    expect(parsed(res, 1).tb_banknotes).toBe(6);
+    expect(parsed(res, 3)).not.toHaveProperty('tb_banknotes');
+  });
+  it('라스베가스: 장수를 안 적었거나 같으면 동순위', () => {
+    expect(placements(run(23, { money: col(42, 42, 29) }))).toEqual({ 1: 1, 2: 1, 3: 3 });
+    expect(placements(run(23, { money: col(42, 42, 29), tb_banknotes: { 1: '5', 2: '5' } }))).toEqual({ 1: 1, 2: 1, 3: 3 });
+  });
+
+  it('젝스님트: 라운드 합 53 / 68 / 41, 적은 사람이 1위', () => {
+    const rounds = [col(12, 5, 10), col(9, 22, 7), col(18, 17, 11), col(14, 24, 13)];
+    const roundTotals = sumRounds(rounds, P(1, 2, 3));
+    expect(roundTotals).toEqual({ 1: 53, 2: 68, 3: 41 });
+    const res = run(24, { _data: { all: JSON.stringify({ rounds }) } }, { roundTotals });
+    expect(placements(res)).toEqual({ 3: 1, 1: 2, 2: 3 });
+  });
+  it('젝스님트: 아무 라운드도 안 적으면 저장하지 않는다', () => {
+    expect(run(24, {}, { roundTotals: { 1: 0, 2: 0, 3: 0 } })).toEqual({ error: 'scoresRequired' });
+  });
+
+  it('로스트 시티: 판 점수는 마이너스도 더한다 (94 / 61)', () => {
+    const players = P(1, 2);
+    const scores = { game1: { 1: '18', 2: '53' }, game2: { 1: '41', 2: '-12' }, game3: { 1: '35', 2: '20' } };
+    expect(computeTotals({ schema: SCORE_SCHEMAS[25], players, scores })).toEqual({ 1: 94, 2: 61 });
+  });
+
+  it('버건디의 성: 일꾼 2장당 1점, 동점이면 빈 칸 적은 사람 (187 / 196 / 196)', () => {
+    const scores = {
+      track: col(168, 182, 175), goods: col(3, 1, 0), silver: col(2, 4, 1), workers: col(5, 2, 3), knowledge: col(12, 8, 19),
+      tb_empty: { 2: '3', 3: '1' },
+    };
+    expect(computeTotals({ schema: SCORE_SCHEMAS[26], players: P(1, 2, 3), scores })).toEqual({ 1: 187, 2: 196, 3: 196 });
+    expect(placements(run(26, scores))).toEqual({ 3: 1, 2: 2, 1: 3 });
+  });
+  it('버건디의 성: 빈 칸도 같으면 차례가 늦은 사람', () => {
+    const scores = { track: col(100, 100, 50), tb_empty: { 1: '2', 2: '2' }, tb_turn: { 1: '1', 2: '3' } };
+    expect(placements(run(26, scores))).toEqual({ 2: 1, 1: 2, 3: 3 });
+  });
+});
+
+describe('동점 판정 상자', () => {
+  const players = P(1, 2, 3);
+  const tbs = (empty, turn = {}) => tiebreaksOf(SCORE_SCHEMAS[26], { tb_empty: empty, tb_turn: turn });
+
+  it('합계가 같은 사람만, 0점끼리는 빼고 보인다', () => {
+    expect(stillTied(players, { 1: 0, 2: 0, 3: 10 }, tbs({}), 0)).toEqual([]);
+    expect(stillTied(players, { 1: 196, 2: 196, 3: 187 }, tbs({}), 0).map(p => p.memberId)).toEqual([1, 2]);
+  });
+  it('첫 판정이 같아야 두 번째 판정 상자가 나온다', () => {
+    const totals = { 1: 196, 2: 196, 3: 187 };
+    expect(stillTied(players, totals, tbs({ 1: '3', 2: '1' }), 1)).toEqual([]);
+    expect(stillTied(players, totals, tbs({ 1: '2', 2: '2' }), 1).map(p => p.memberId)).toEqual([1, 2]);
+  });
+  it('배너 문구: 판정으로 1위가 갈렸을 때만', () => {
+    const totals = { 1: 196, 2: 196, 3: 187 };
+    expect(tieWinNote(2, players, totals, tbs({ 1: '3', 2: '1' }), 'ko')).toBe('빈 칸 1개로');
+    expect(tieWinNote(2, players, totals, tbs({ 1: '2', 2: '2' }, { 1: '1', 2: '3' }), 'ko')).toBe('차례 3번째로');
+    expect(tieWinNote(3, players, { 1: 1, 2: 2, 3: 9 }, tbs({}), 'ko')).toBeNull();
   });
 });

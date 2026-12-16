@@ -16,6 +16,12 @@ import { saboteurSchema, SaboteurTable } from './saboteur.jsx';
 import { radlandsSchema, RadlandsTable } from './radlands.jsx';
 import { stellaSchema } from './stella';
 import { dixitSchema } from './dixit';
+import { yachtDiceSchema } from './yachtDice';
+import { lasVegasSchema } from './lasVegas';
+import { sixNimmtSchema } from './sixnimmt';
+import SixNimmtTable from './SixNimmtTable';
+import { lostCitiesSchema } from './lostCities';
+import { castlesOfBurgundySchema } from './castlesOfBurgundy';
 import FlatTable from '../tables/FlatTable';
 import SectionedTable from '../tables/SectionedTable';
 
@@ -38,4 +44,9 @@ export const SCORE_SCHEMAS = {
   19: { ...radlandsSchema,       TableComponent: RadlandsTable },
   20: { ...stellaSchema,         TableComponent: FlatTable },
   21: { ...dixitSchema,          TableComponent: FlatTable },
+  22: { ...yachtDiceSchema,          TableComponent: FlatTable },
+  23: { ...lasVegasSchema,           TableComponent: FlatTable },
+  24: { ...sixNimmtSchema,           TableComponent: SixNimmtTable },
+  25: { ...lostCitiesSchema,         TableComponent: FlatTable },
+  26: { ...castlesOfBurgundySchema,  TableComponent: FlatTable },
 };
