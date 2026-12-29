@@ -13,6 +13,7 @@ import { V } from '../utils/cssUtils';
 import JoinCodeSheet from '../components/lobby/JoinCodeSheet';
 import CommunityHero from '../components/lobby/CommunityHero';
 import WelcomeBanner from '../components/shared/WelcomeBanner';
+import BottomBannerAd from '../components/shared/BottomBannerAd';
 import SeasonEntryCard from '../components/lobby/SeasonEntryCard';
 import LobbyActionCard from '../components/lobby/LobbyActionCard';
 import RoomGrid from '../components/lobby/RoomGrid';
@@ -319,6 +320,7 @@ const Lobby = () => {
           t={t}
         />
       )}
+      <BottomBannerAd enabled={!practice.active} hidden={showCodePopup || showJoinSheet} />
     </div>
   );
 };
