@@ -11,6 +11,7 @@ import { V } from '../utils/cssUtils';
 import CommunityCard from '../components/community/CommunityCard';
 import LeaveConfirmModal from '../components/shared/LeaveConfirmModal';
 import WelcomeBanner from '../components/shared/WelcomeBanner';
+import BottomBannerAd from '../components/shared/BottomBannerAd';
 import JoinCodeModal from '../components/community/JoinCodeModal';
 import JoinConfirmModal from '../components/community/JoinConfirmModal';
 import FirstVisitChoices from '../components/community/FirstVisitChoices';
@@ -323,6 +324,10 @@ const CommunityLobby = () => {
           }}
         />
       )}
+      <BottomBannerAd
+        enabled={!practice.active && myCommunities.length + joinedCommunities.length > 0}
+        hidden={showJoinInput || showJoinConfirm || showPracticeIntro || !!leavingCommunity}
+      />
     </div>
   );
 };

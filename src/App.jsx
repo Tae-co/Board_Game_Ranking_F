@@ -12,6 +12,7 @@ import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { ThemeProvider } from './theme/ThemeContext';
 import { PracticeProvider } from './practice/PracticeContext';
 
+import './ads/bannerAd';
 import './App.css';
 
 const Login = lazy(() => import('./pages/Login'));
