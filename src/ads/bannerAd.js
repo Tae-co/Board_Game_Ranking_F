@@ -3,10 +3,10 @@ import {
   AdMob, AdmobConsentStatus, BannerAdPluginEvents, BannerAdPosition, BannerAdSize,
 } from '@capacitor-community/admob';
 
-// 지금은 구글 공식 테스트 광고다. AdMob에서 광고 단위를 만들면 여기와
-// AndroidManifest.xml · Info.plist의 앱 ID를 함께 바꾼다.
+// iOS는 아직 구글 공식 테스트 광고다. AdMob에서 iOS 광고 단위를 만들면 여기와
+// Info.plist의 앱 ID를 함께 바꾼다.
 const AD_UNIT_ID = {
-  android: 'ca-app-pub-3940256099942544/9214589741',
+  android: 'ca-app-pub-5497263377524736/7978352190',
   ios: 'ca-app-pub-3940256099942544/2435281174',
 }[Capacitor.getPlatform()];
 
