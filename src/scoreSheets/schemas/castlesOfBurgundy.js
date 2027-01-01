@@ -7,7 +7,7 @@ export const castlesOfBurgundySchema = {
     { key: 'track', label: '게임 중 승점', labelEn: 'Score Track', icon: '🏰', color: '#1d4ed8', maxScore: 400 },
     { key: 'goods', label: '남은 상품', labelEn: 'Unsold Goods', icon: '📦', color: '#b45309' },
     { key: 'silver', label: '은화', labelEn: 'Silverlings', icon: '🪙', color: '#6b7280' },
-    { key: 'workers', label: '일꾼 타일', labelEn: 'Worker Tiles', icon: '👷', color: '#0f766e', note: '2장당 1점', noteEn: '1 pt per 2', perPoint: 2 },
+    { key: 'workers', label: '일꾼 타일', labelEn: 'Worker Tiles', icon: '👷', color: '#0f766e', perPoint: 2 },
     { key: 'knowledge', label: '지식 타일', labelEn: 'Knowledge Tiles', icon: '📜', color: '#ca8a04', note: '게임 끝 점수', noteEn: 'End-game only' },
   ],
   tiebreak: [

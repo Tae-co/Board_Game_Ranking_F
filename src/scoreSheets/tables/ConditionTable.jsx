@@ -21,48 +21,57 @@ const PlayerAvatar = ({ player, isWinner }) => {
   );
 };
 
+/** "누가 이겼나요?" 승자 카드. 7원더스 대결도 쓴다 */
+export const WinnerPicker = ({ players, duelWinnerId, setDuelWinnerId, t, readOnly }) => {
+  const cols = Math.min(players.length, 4);
+  return (
+    <>
+      <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--th-text-sub)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        {t('scoreSheet', 'whoWon')}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 8 }}>
+        {players.map(player => {
+          const isWinner = duelWinnerId === player.memberId;
+          return (
+            <button
+              key={player.memberId}
+              onClick={readOnly ? undefined : () => setDuelWinnerId(isWinner ? null : player.memberId)}
+              disabled={readOnly}
+              style={{
+                padding: '14px 6px', borderRadius: 12, cursor: readOnly ? 'default' : 'pointer', textAlign: 'center',
+                border: `2px solid ${isWinner ? 'var(--th-primary)' : 'var(--th-border)'}`,
+                background: isWinner ? 'var(--th-primary)' : 'var(--th-card)',
+                color: isWinner ? '#fff' : 'var(--th-text)',
+                transition: 'all 0.15s',
+              }}
+            >
+              <PlayerAvatar player={player} isWinner={isWinner} />
+              <div style={{ fontSize: 12, fontWeight: 900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {player.nickname}
+              </div>
+              {isWinner && (
+                <div style={{ fontSize: 10, marginTop: 3, color: 'rgba(255,255,255,0.85)' }}>{t('scoreSheet', 'victory')}</div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+};
+
 const ConditionTable = ({
   schema, players,
   duelWinnerId, setDuelWinnerId,
   duelWinCondition, setDuelWinCondition,
   t, lang, readOnly,
 }) => {
-  const cols = Math.min(players.length, 4);
   return (
     <div style={{ padding: 20 }}>
 
       {/* 승자 선택 */}
       <div style={{ marginBottom: 24 }}>
-        <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--th-text-sub)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          {t('scoreSheet', 'whoWon')}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 8 }}>
-          {players.map(player => {
-            const isWinner = duelWinnerId === player.memberId;
-            return (
-              <button
-                key={player.memberId}
-                onClick={readOnly ? undefined : () => setDuelWinnerId(isWinner ? null : player.memberId)}
-                disabled={readOnly}
-                style={{
-                  padding: '14px 6px', borderRadius: 12, cursor: readOnly ? 'default' : 'pointer', textAlign: 'center',
-                  border: `2px solid ${isWinner ? 'var(--th-primary)' : 'var(--th-border)'}`,
-                  background: isWinner ? 'var(--th-primary)' : 'var(--th-card)',
-                  color: isWinner ? '#fff' : 'var(--th-text)',
-                  transition: 'all 0.15s',
-                }}
-              >
-                <PlayerAvatar player={player} isWinner={isWinner} />
-                <div style={{ fontSize: 12, fontWeight: 900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {player.nickname}
-                </div>
-                {isWinner && (
-                  <div style={{ fontSize: 10, marginTop: 3, color: 'rgba(255,255,255,0.85)' }}>{t('scoreSheet', 'victory')}</div>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <WinnerPicker players={players} duelWinnerId={duelWinnerId} setDuelWinnerId={setDuelWinnerId} t={t} readOnly={readOnly} />
       </div>
 
       {/* 승리 조건 선택 */}

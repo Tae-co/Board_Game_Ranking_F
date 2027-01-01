@@ -1,6 +1,6 @@
 // 점수판 저장 시 서버로 보낼 participants(순위·점수 기록)를 만드는 순수 함수들.
 // 화면(ScoreSheet)은 입력 상태만 넘기고, 경고창·서버 호출은 화면이 한다.
-import { getAllCategories } from './shared/scoreUtils';
+import { getAllCategories, instantWinOf } from './shared/scoreUtils';
 import { OUTCOME_TIER } from './components/WinDrawLossTable';
 import { isChipDeltaTooLarge } from '../utils/chipUtils';
 
@@ -10,17 +10,21 @@ export const ROUND_BASED_TYPES = ['uno', 'rummikub', 'dicethrone', 'saboteur', '
  * 칸 하나가 합계에 더하는 점수.
  * - derived: 다른 칸으로 자동 계산 (예: 요트 다이스 상단 보너스). get(key)로 같은 사람의 다른 칸 값을 읽는다
  * - perPoint: n장당 1점, 나머지는 버린다 (예: 버건디의 성 일꾼 2장당 1점)
+ * - multiplier: 1개당 n점 (예: 커피 러시 업그레이드 1개당 2점)
  */
 export const categoryValue = (cat, scores, memberId) => {
   if (cat.derived) return cat.derived(key => Number(scores[key]?.[memberId]) || 0);
   const v = Number(scores[cat.key]?.[memberId]) || 0;
-  return cat.perPoint ? Math.floor(v / cat.perPoint) : v;
+  return cat.perPoint ? Math.floor(v / cat.perPoint) : v * (cat.multiplier || 1);
 };
 
-/** 스키마의 동점 판정(tiebreak) 순서대로 입력값을 꺼낸다. 비운 칸은 null (판정에 안 씀) */
+/**
+ * 스키마의 동점 판정(tiebreak) 순서대로 입력값을 꺼낸다. 비운 칸은 null (판정에 안 씀).
+ * from이 있으면 이미 적은 점수 칸을 그대로 비교한다 (예: 커피 러시 완료한 주문). 점수 칸이라 비운 칸은 0
+ */
 export const tiebreaksOf = (schema, scores) => (schema?.tiebreak ?? []).map(tb => ({
   ...tb,
-  values: Object.fromEntries(Object.entries(scores[tb.key] ?? {}).map(([id, v]) => [id, v === '' || v == null ? null : Number(v)])),
+  values: Object.fromEntries(Object.entries(scores[tb.from ?? tb.key] ?? {}).map(([id, v]) => [id, v === '' || v == null ? (tb.from ? 0 : null) : Number(v)])),
 }));
 
 /** 플레이어별 합계. 라운드제는 테이블이 계산해 준 roundTotals를 그대로 쓴다. */
@@ -85,7 +89,7 @@ export const buildParticipants = ({
   const type = schema?.type;
   const isChip = type === 'chip';
 
-  if (type === 'conditional') {
+  if (type === 'conditional' || instantWinOf(schema, duelWinCondition)) {
     if (!duelWinnerId) return { error: 'winnerRequired' };
     return {
       participants: players.map(p => ({
@@ -239,7 +243,7 @@ export const buildParticipants = ({
       scoresJson: JSON.stringify(Object.fromEntries([
         ...allCats.map(cat => [cat.key, cat.derived ? categoryValue(cat, scores, p.memberId) : scores[cat.key]?.[p.memberId]]),
         // 동점 판정 값은 입력한 사람만 남긴다 (다시 열 때 복원)
-        ...tiebreaks.filter(tb => tb.values[p.memberId] != null).map(tb => [tb.key, tb.values[p.memberId]]),
+        ...tiebreaks.filter(tb => !tb.from && tb.values[p.memberId] != null).map(tb => [tb.key, tb.values[p.memberId]]),
       ])),
     })),
   };

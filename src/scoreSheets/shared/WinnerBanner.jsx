@@ -1,4 +1,4 @@
-import { cl } from './scoreUtils';
+import { cl, instantWinOf } from './scoreUtils';
 
 const TEAM_LABELS = [null, 'A', 'B', 'C', 'D'];
 
@@ -43,7 +43,7 @@ const WinnerBanner = ({ schema, duelWinnerId, duelFellowshipId, duelWinCondition
     );
   }
 
-  if (schema?.type === 'conditional') {
+  if (schema?.type === 'conditional' || instantWinOf(schema, duelWinCondition)) {
     if (!duelWinnerId) return null;
     const winnerNick = players.find(p => p.memberId === duelWinnerId)?.nickname;
     const wc = schema.winConditions?.find(w => w.key === duelWinCondition);

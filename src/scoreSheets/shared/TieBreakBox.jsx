@@ -22,6 +22,7 @@ const winsAt = (p, group, totals, tb) => {
 const TieBreakBox = ({ tiebreaks, players, totals, scores, handleChange, t, lang, readOnly }) => (
   <>
     {tiebreaks.map((tb, level) => {
+      if (tb.from) return null; // 점수 칸으로 자동 비교 — 따로 적을 게 없다
       const group = stillTied(players, totals, tiebreaks, level);
       if (group.length < 2) return null;
       const en = lang === 'en';

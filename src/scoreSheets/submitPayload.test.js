@@ -234,6 +234,82 @@ describe('새 점수판 5종', () => {
   });
 });
 
+// ── 2026-12 새 점수판 2차 — 조사 파일 예시 점수 그대로 ──
+describe('새 점수판 2차 6종', () => {
+  const run = (id, scores, extra = {}) => buildParticipants({ ...base, schema: SCORE_SCHEMAS[id], players: P(1, 2, 3), scores, ...extra });
+  const totalsOf = (id, scores, players = P(1, 2, 3)) => computeTotals({ schema: SCORE_SCHEMAS[id], players, scores });
+  const col = (a, b, c) => ({ 1: String(a), 2: String(b), 3: String(c) });
+
+  it('윙스팬: 78 / 84 / 84, 동점이면 남은 먹이가 많은 사람', () => {
+    const scores = {
+      birds: col(38, 42, 45), bonus: col(7, 4, 9), goals: col(10, 13, 8), eggs: col(14, 17, 12), food: col(4, 2, 7), tucked: col(5, 6, 3),
+      tb_food: { 2: '1', 3: '3' },
+    };
+    expect(totalsOf(27, scores)).toEqual({ 1: 78, 2: 84, 3: 84 });
+    expect(placements(run(27, scores))).toEqual({ 3: 1, 2: 2, 1: 3 });
+  });
+  it('카르카손: 82 / 76 / 77, 동점 규칙이 없어 동순위', () => {
+    const scores = { track: col(62, 71, 48), unfinished: col(8, 5, 11), fields: col(12, 0, 18) };
+    expect(totalsOf(28, scores)).toEqual({ 1: 82, 2: 76, 3: 77 });
+    expect(placements(run(28, scores))).toEqual({ 1: 1, 3: 2, 2: 3 });
+    expect(placements(run(28, { track: col(80, 80, 50) }))).toEqual({ 1: 1, 2: 1, 3: 3 });
+  });
+  it('하모니즈: 100 / 108 / 103, 동점이면 동물 큐브가 많은 사람', () => {
+    const scores = { trees: col(18, 10, 22), mountains: col(14, 7, 11), fields: col(10, 15, 5), buildings: col(5, 10, 0), water: col(11, 15, 8), animals: col(42, 51, 57) };
+    expect(totalsOf(29, scores)).toEqual({ 1: 100, 2: 108, 3: 103 });
+    expect(placements(run(29, scores))).toEqual({ 2: 1, 3: 2, 1: 3 });
+    expect(placements(run(29, { animals: col(50, 50, 10), tb_cubes: { 1: '8', 2: '9' } }))).toEqual({ 2: 1, 1: 2, 3: 3 });
+  });
+  it('커피 러시: 11 / 11 / 7, 동점이면 완료한 주문으로 자동 판정', () => {
+    const scores = { orders: col(9, 7, 8), upgrades: col(2, 3, 1), penalties: col(2, 2, 3) };
+    expect(totalsOf(30, scores)).toEqual({ 1: 11, 2: 11, 3: 7 });
+    const res = run(30, scores);
+    expect(placements(res)).toEqual({ 1: 1, 2: 2, 3: 3 });
+    // 자동 판정은 점수 칸을 다시 읽으므로 따로 저장하지 않는다
+    expect(parsed(res, 1)).toEqual({ orders: '9', upgrades: '2', penalties: '2' });
+  });
+  it('커피 러시: 주문까지 같을 때만 러시 토큰을 묻는다', () => {
+    const scores = { orders: col(8, 8, 5), upgrades: col(1, 1, 0), penalties: col(0, 0, 0) };
+    const totals = totalsOf(30, scores);
+    const tied = (s) => stillTied(P(1, 2, 3), totalsOf(30, s), tiebreaksOf(SCORE_SCHEMAS[30], s), 1).map(p => p.memberId);
+    expect(totals).toEqual({ 1: 10, 2: 10, 3: 5 });
+    expect(tied(scores)).toEqual([1, 2]);
+    expect(tied({ orders: col(9, 7, 8), upgrades: col(2, 3, 1), penalties: col(2, 2, 3) })).toEqual([]);
+    expect(placements(run(30, { ...scores, tb_rush: { 1: '1', 2: '4' } }))).toEqual({ 2: 1, 1: 2, 3: 3 });
+  });
+  it('커피 러시 겨울: 26 / 26 / 18, 동점이면 좋아요로 자동 판정', () => {
+    const scores = { likes: col(9, 7, 8), upgrades: col(2, 3, 1), penalties: col(2, 3, 3) };
+    expect(totalsOf(31, scores)).toEqual({ 1: 26, 2: 26, 3: 18 });
+    expect(placements(run(31, scores))).toEqual({ 1: 1, 2: 2, 3: 3 });
+  });
+
+  describe('7원더스 대결', () => {
+    const players = P(1, 2);
+    const two = (a, b) => ({ 1: String(a), 2: String(b) });
+    const scores = {
+      civilian: two(17, 21), scientific: two(6, 3), commercial: two(3, 6), guilds: two(5, 0),
+      wonders: two(9, 12), progress: two(4, 0), coins: two(8, 11), military: two(5, 0),
+    };
+    it('점수 승리: 동전 3개당 1점 (51 / 45)', () => {
+      expect(totalsOf(32, scores, players)).toEqual({ 1: 51, 2: 45 });
+      expect(placements(run(32, scores, { players }))).toEqual({ 1: 1, 2: 2 });
+      expect(placements(run(32, scores, { players, duelWinCondition: 'civilian' }))).toEqual({ 1: 1, 2: 2 });
+    });
+    it('동점이면 시민 건물 점수가 높은 사람, 그것도 같으면 동순위', () => {
+      expect(placements(run(32, { civilian: two(10, 12), wonders: two(5, 3) }, { players }))).toEqual({ 2: 1, 1: 2 });
+      expect(placements(run(32, { civilian: two(10, 10), wonders: two(3, 3) }, { players }))).toEqual({ 1: 1, 2: 1 });
+    });
+    it('군사·과학 승리: 적어 둔 점수와 상관없이 고른 승자가 1위, 점수는 저장하지 않는다', () => {
+      for (const duelWinCondition of ['military', 'science']) {
+        expect(run(32, scores, { players, duelWinCondition })).toEqual({ error: 'winnerRequired' });
+        const res = run(32, scores, { players, duelWinCondition, duelWinnerId: 2 });
+        expect(placements(res)).toEqual({ 2: 1, 1: 2 });
+        expect(parsed(res, 2)).toEqual({ win_condition: duelWinCondition, won: true });
+      }
+    });
+  });
+});
+
 describe('동점 판정 상자', () => {
   const players = P(1, 2, 3);
   const tbs = (empty, turn = {}) => tiebreaksOf(SCORE_SCHEMAS[26], { tb_empty: empty, tb_turn: turn });

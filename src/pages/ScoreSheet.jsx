@@ -13,7 +13,7 @@ import { parseSchema } from '../scoreSheets/parseSchema';
 import ScoreSheetNotice from '../scoreSheets/components/ScoreSheetNotice';
 import InputModeToggle from '../scoreSheets/components/InputModeToggle';
 import SubmitBar from '../scoreSheets/components/SubmitBar';
-import { getAllCategories } from '../scoreSheets/shared/scoreUtils';
+import { getAllCategories, instantWinOf } from '../scoreSheets/shared/scoreUtils';
 import { ScienceModal } from '../scoreSheets/shared/ScoreCell';
 import WinnerBanner from '../scoreSheets/shared/WinnerBanner';
 import TieBreakBox from '../scoreSheets/shared/TieBreakBox';
@@ -285,7 +285,8 @@ const ScoreSheet = () => {
   const winnerNickname = players.find(p => p.memberId === winnerId)?.nickname;
   const tieNote = tiebreaks.length ? tieWinNote(winnerId, players, totals, tiebreaks, lang) : null;
   const endNotice = currentSchema.endNotice?.(players, totals, t);
-  const hint = lang === 'en' && currentSchema.hintEn ? currentSchema.hintEn : currentSchema.hint;
+  const hintKey = instantWinOf(currentSchema, duelWinCondition) ? 'instantHint' : 'hint';
+  const hint = (lang === 'en' && currentSchema[`${hintKey}En`]) || currentSchema[hintKey];
 
   return (
     <div style={{ fontFamily: "'Pretendard', sans-serif", background: "var(--th-bg)", minHeight: "100vh", paddingBottom: 'calc(100px + env(safe-area-inset-bottom))', maxWidth: '375px', margin: '0 auto' }}>

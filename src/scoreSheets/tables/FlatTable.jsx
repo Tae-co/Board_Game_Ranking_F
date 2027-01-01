@@ -37,7 +37,7 @@ const FlatTable = ({ schema, players, scores, totals, winnerId, handleChange, se
               {cat.derived
                 ? <DerivedCell cat={cat} value={categoryValue(cat, scores, p.memberId)} />
                 : <ScoreCell cat={cat} memberId={p.memberId} value={scores[cat.key]?.[p.memberId]} onChange={handleChange} onOpenScience={(id) => setScienceModal({ memberId: id })} readOnly={readOnly} />}
-              {cat.perPoint && (
+              {(cat.perPoint || cat.multiplier) && (
                 <div style={{ fontSize: 11, fontWeight: 700, color: V('--th-text-sub'), marginTop: 2 }}>
                   {t('scoreSheet', 'perPointResult').replace('{n}', categoryValue(cat, scores, p.memberId))}
                 </div>

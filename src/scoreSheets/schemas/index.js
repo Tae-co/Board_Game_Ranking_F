@@ -22,6 +22,12 @@ import { sixNimmtSchema } from './sixnimmt';
 import SixNimmtTable from './SixNimmtTable';
 import { lostCitiesSchema } from './lostCities';
 import { castlesOfBurgundySchema } from './castlesOfBurgundy';
+import { wingspanSchema } from './wingspan';
+import { carcassonneSchema } from './carcassonne';
+import { harmoniesSchema } from './harmonies';
+import { coffeeRushSchema, coffeeRushWinterSchema } from './coffeeRush';
+import { sevenWondersDuelSchema } from './sevenWondersDuel';
+import SevenWondersDuelTable from './SevenWondersDuelTable';
 import FlatTable from '../tables/FlatTable';
 import SectionedTable from '../tables/SectionedTable';
 
@@ -49,4 +55,10 @@ export const SCORE_SCHEMAS = {
   24: { ...sixNimmtSchema,           TableComponent: SixNimmtTable },
   25: { ...lostCitiesSchema,         TableComponent: FlatTable },
   26: { ...castlesOfBurgundySchema,  TableComponent: FlatTable },
+  27: { ...wingspanSchema,           TableComponent: FlatTable },
+  28: { ...carcassonneSchema,        TableComponent: FlatTable },
+  29: { ...harmoniesSchema,          TableComponent: FlatTable },
+  30: { ...coffeeRushSchema,         TableComponent: FlatTable },
+  31: { ...coffeeRushWinterSchema,   TableComponent: FlatTable },
+  32: { ...sevenWondersDuelSchema,   TableComponent: SevenWondersDuelTable },
 };
