@@ -1,10 +1,31 @@
 // 점수판 저장 시 서버로 보낼 participants(순위·점수 기록)를 만드는 순수 함수들.
 // 화면(ScoreSheet)은 입력 상태만 넘기고, 경고창·서버 호출은 화면이 한다.
-import { getAllCategories } from './shared/scoreUtils';
+import { getAllCategories, instantWinOf } from './shared/scoreUtils';
 import { OUTCOME_TIER } from './components/WinDrawLossTable';
 import { isChipDeltaTooLarge } from '../utils/chipUtils';
 
-export const ROUND_BASED_TYPES = ['uno', 'rummikub', 'dicethrone', 'saboteur', 'radlands'];
+export const ROUND_BASED_TYPES = ['uno', 'rummikub', 'dicethrone', 'saboteur', 'radlands', 'sixnimmt'];
+
+/**
+ * 칸 하나가 합계에 더하는 점수.
+ * - derived: 다른 칸으로 자동 계산 (예: 요트 다이스 상단 보너스). get(key)로 같은 사람의 다른 칸 값을 읽는다
+ * - perPoint: n장당 1점, 나머지는 버린다 (예: 버건디의 성 일꾼 2장당 1점)
+ * - multiplier: 1개당 n점 (예: 커피 러시 업그레이드 1개당 2점)
+ */
+export const categoryValue = (cat, scores, memberId) => {
+  if (cat.derived) return cat.derived(key => Number(scores[key]?.[memberId]) || 0);
+  const v = Number(scores[cat.key]?.[memberId]) || 0;
+  return cat.perPoint ? Math.floor(v / cat.perPoint) : v * (cat.multiplier || 1);
+};
+
+/**
+ * 스키마의 동점 판정(tiebreak) 순서대로 입력값을 꺼낸다. 비운 칸은 null (판정에 안 씀).
+ * from이 있으면 이미 적은 점수 칸을 그대로 비교한다 (예: 커피 러시 완료한 주문). 점수 칸이라 비운 칸은 0
+ */
+export const tiebreaksOf = (schema, scores) => (schema?.tiebreak ?? []).map(tb => ({
+  ...tb,
+  values: Object.fromEntries(Object.entries(scores[tb.from ?? tb.key] ?? {}).map(([id, v]) => [id, v === '' || v == null ? (tb.from ? 0 : null) : Number(v)])),
+}));
 
 /** 플레이어별 합계. 라운드제는 테이블이 계산해 준 roundTotals를 그대로 쓴다. */
 export const computeTotals = ({ schema, players, scores, roundTotals }) => {
@@ -20,7 +41,7 @@ export const computeTotals = ({ schema, players, scores, roundTotals }) => {
       }, 0);
     } else {
       totals[p.memberId] = allCategories.reduce((sum, cat) => {
-        const v = Number(scores[cat.key]?.[p.memberId]) || 0;
+        const v = categoryValue(cat, scores, p.memberId);
         return cat.negative && !cat.allowNegative ? sum - Math.abs(v) : sum + v;
       }, 0);
     }
@@ -28,20 +49,26 @@ export const computeTotals = ({ schema, players, scores, roundTotals }) => {
   return totals;
 };
 
-/** 합계로 등수를 매긴다. 같은 점수는 동순위, 다음 사람은 인원수만큼 건너뛴다 (10,7,7,3 → 1,2,2,4). lowestWins면 낮은 점수가 1위. */
-export const rankByScore = (players, totals, lowestWins) => {
-  const entries = players.map(p => ({ memberId: p.memberId, score: totals[p.memberId] }));
-  const sorted = [...entries].sort((a, b) => lowestWins ? a.score - b.score : b.score - a.score);
-  const placements = {};
-  let currentRank = 1;
-  for (let i = 0; i < sorted.length; i++) {
-    if (i > 0 && sorted[i].score === sorted[i - 1].score) {
-      placements[sorted[i].memberId] = placements[sorted[i - 1].memberId];
-    } else {
-      placements[sorted[i].memberId] = currentRank;
+/**
+ * 합계로 등수를 매긴다. 같은 점수는 동순위, 다음 사람은 인원수만큼 건너뛴다 (10,7,7,3 → 1,2,2,4). lowestWins면 낮은 점수가 1위.
+ * tiebreaks(동점 판정)가 있으면 합계가 같을 때 차례대로 비교한다. 둘 중 하나라도 비었거나 같으면 다음 판정으로, 끝까지 같으면 동순위.
+ */
+export const rankByScore = (players, totals, lowestWins, tiebreaks = []) => {
+  const cmp = (a, b) => {
+    const diff = lowestWins ? totals[a] - totals[b] : totals[b] - totals[a];
+    if (diff) return diff;
+    for (const { values, lowerWins } of tiebreaks) {
+      const va = values[a], vb = values[b];
+      if (va == null || vb == null || va === vb) continue;
+      return lowerWins ? va - vb : vb - va;
     }
-    currentRank++;
-  }
+    return 0;
+  };
+  const sorted = players.map(p => p.memberId).sort(cmp);
+  const placements = {};
+  sorted.forEach((id, i) => {
+    placements[id] = i > 0 && cmp(sorted[i - 1], id) === 0 ? placements[sorted[i - 1]] : i + 1;
+  });
   return placements;
 };
 
@@ -62,7 +89,7 @@ export const buildParticipants = ({
   const type = schema?.type;
   const isChip = type === 'chip';
 
-  if (type === 'conditional') {
+  if (type === 'conditional' || instantWinOf(schema, duelWinCondition)) {
     if (!duelWinnerId) return { error: 'winnerRequired' };
     return {
       participants: players.map(p => ({
@@ -188,6 +215,8 @@ export const buildParticipants = ({
     if ((type === 'radlands' || type === 'dicethrone') && Object.keys(roundTotals).length === 0) {
       return { error: 'selectWinLoss' };
     }
+    // 아무 라운드도 안 적으면 전원 0점 공동 1등으로 기록된다
+    if (type === 'sixnimmt' && !Object.values(roundTotals).some(v => v)) return { error: 'scoresRequired' };
     const placements = rankByScore(players, totals, lowestWins);
     const roundData = scores['_data']?.['all'] || null;
     return {
@@ -205,14 +234,17 @@ export const buildParticipants = ({
   if (!allCats.some(cat => players.some(p => entered(scores[cat.key]?.[p.memberId])))) {
     return { error: 'scoresRequired' };
   }
-  const placements = rankByScore(players, totals, lowestWins);
+  const tiebreaks = tiebreaksOf(schema, scores);
+  const placements = rankByScore(players, totals, lowestWins, tiebreaks);
   return {
     participants: players.map(p => ({
       memberId: p.memberId,
       placement: placements[p.memberId],
-      scoresJson: JSON.stringify(
-        Object.fromEntries(allCats.map(cat => [cat.key, scores[cat.key]?.[p.memberId]]))
-      ),
+      scoresJson: JSON.stringify(Object.fromEntries([
+        ...allCats.map(cat => [cat.key, cat.derived ? categoryValue(cat, scores, p.memberId) : scores[cat.key]?.[p.memberId]]),
+        // 동점 판정 값은 입력한 사람만 남긴다 (다시 열 때 복원)
+        ...tiebreaks.filter(tb => !tb.from && tb.values[p.memberId] != null).map(tb => [tb.key, tb.values[p.memberId]]),
+      ])),
     })),
   };
 };

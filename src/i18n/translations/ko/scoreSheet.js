@@ -125,4 +125,12 @@ export default {
   feedbackNoMailTitle: '메일 앱이 없어요',
   feedbackNoMailDesc: '주소를 복사해서 쓰시는 메일로 보내 주세요. 적은 글은 창에 그대로 있어요.',
   feedbackNoMailClose: '닫기',
+  perPointResult: '→ {n}점',
+  tieBreakTitle: '동점 — ',
+  tieBreakWin: '승',
+  tieBreakFirstPlace: '{score}점 동점 · {note} 1위',
+  nimmtRound: '{n}라운드',
+  nimmtTotal: '🐮 소머리',
+  nimmtGameOver: '{name} 66점을 넘었어요. 게임 끝!',
+  nimmtGameOverDesc: '소머리가 가장 적은 사람이 이겨요',
 };

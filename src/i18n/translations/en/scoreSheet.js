@@ -125,4 +125,12 @@ export default {
   feedbackNoMailTitle: 'No mail app found',
   feedbackNoMailDesc: "Copy the address and send it from any email you use. Your message is still here.",
   feedbackNoMailClose: 'Close',
+  perPointResult: '→ {n} pts',
+  tieBreakTitle: 'Tie — ',
+  tieBreakWin: 'Wins',
+  tieBreakFirstPlace: '{score} pts tied · {note}',
+  nimmtRound: 'Round {n}',
+  nimmtTotal: '🐮 Bullheads',
+  nimmtGameOver: '{name} reached 66. Game over!',
+  nimmtGameOverDesc: 'Fewest bullheads wins',
 };
